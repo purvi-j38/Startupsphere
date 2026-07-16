@@ -1,0 +1,260 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - StartupSphere AI{% endblock %}
+
+{% block nav_dashboard %}active{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    
+    <!-- Welcome Header -->
+    <div class="row mb-5 animated-up">
+        <div class="col-12 text-center text-md-start d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            <div>
+                <h1 class="h2 text-gradient-primary mb-1">Welcome back, {{ user.username }}</h1>
+                <p class="text-secondary small mb-0">Track verification parameters and analyze startup forecasts.</p>
+            </div>
+            <a href="{% url 'startup:submit' %}" class="btn btn-indigo-gradient d-flex align-items-center gap-2">
+                <i class="bi bi-patch-plus"></i>Validate New Idea
+            </a>
+        </div>
+    </div>
+
+    <!-- Numerical Metrics Dashboard Cards -->
+    <div class="row g-4 mb-5 animated-up" style="animation-delay:0.1s;">
+        <!-- Ideas count -->
+        <div class="col-md-3">
+            <div class="glass-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <span class="text-secondary small fw-semibold">Ideas Enrolled</span>
+                    <i class="bi bi-lightbulb text-indigo fs-4" style="color: #818cf8;"></i>
+                </div>
+                <h3 class="display-6 fw-bold text-white mb-1">{{ total_ideas }}</h3>
+                <p class="text-secondary small mb-0">Total proposals submitted</p>
+            </div>
+        </div>
+        <!-- Reports count -->
+        <div class="col-md-3">
+            <div class="glass-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <span class="text-secondary small fw-semibold">Reports Created</span>
+                    <i class="bi bi-file-earmark-bar-graph text-success fs-4"></i>
+                </div>
+                <h3 class="display-6 fw-bold text-white mb-1">{{ total_reports }}</h3>
+                <p class="text-secondary small mb-0">Processed validation records</p>
+            </div>
+        </div>
+        <!-- Average viability rating -->
+        <div class="col-md-3">
+            <div class="glass-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <span class="text-secondary small fw-semibold">Average Viability</span>
+                    <i class="bi bi-percent text-warning fs-4"></i>
+                </div>
+                <h3 class="display-6 fw-bold text-white mb-1">{{ average_score }}%</h3>
+                <p class="text-secondary small mb-0">Mean AI confidence score</p>
+            </div>
+        </div>
+        <!-- Target Focus industry -->
+        <div class="col-md-3">
+            <div class="glass-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <span class="text-secondary small fw-semibold">Core Focus</span>
+                    <i class="bi bi-building-gear text-info fs-4"></i>
+                </div>
+                <h3 class="h4 fw-bold text-white mb-1 text-truncate mt-1">{{ popular_industry|default:"None" }}</h3>
+                <p class="text-secondary small mb-0">Most popular industry</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Area -->
+    <div class="row g-4 mb-5 animated-up" style="animation-delay:0.2s;">
+        <!-- Score Progression Chart -->
+        <div class="col-lg-8">
+            <div class="glass-card p-4 h-100">
+                <h3 class="h5 text-white mb-3">Viability Score Progression</h3>
+                <div style="position: relative; height: 300px; width: 100%;">
+                    <canvas id="scoreProgressionChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <!-- Industry distribution Donut -->
+        <div class="col-lg-4">
+            <div class="glass-card p-4 h-100">
+                <h3 class="h5 text-white mb-3">Submissions per Industry</h3>
+                <div style="position: relative; height: 300px; width: 100%;">
+                    <canvas id="industryDistributionChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Submissions and Saved Collections -->
+    <div class="row g-4 animated-up" style="animation-delay:0.3s;">
+        
+        <!-- Recents Table -->
+        <div class="col-lg-8">
+            <div class="glass-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h3 class="h5 text-white mb-0">Recent Assessments</h3>
+                    <a href="{% url 'startup:list' %}" class="small text-decoration-none" style="color: #818cf8;">View all proposals</a>
+                </div>
+                
+                <div class="table-responsive">
+                    <table class="table table-dark table-striped table-hover mb-0" style="--bs-table-bg: transparent; background: transparent; border-color: rgba(255,255,255,0.06);">
+                        <thead>
+                            <tr class="text-white border-bottom" style="border-color: rgba(255,255,255,0.1) !important;">
+                                <th>Project Name</th>
+                                <th>Industry</th>
+                                <th>Market</th>
+                                <th>Rating</th>
+                                <th class="text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody class="text-secondary small">
+                            {% for report in recent_analyses %}
+                                <tr>
+                                    <td class="fw-semibold text-white">{{ report.startup_idea.name }}</td>
+                                    <td>{{ report.startup_idea.industry }}</td>
+                                    <td>{{ report.startup_idea.target_country }}</td>
+                                    <td>
+                                        {% if report.score >= 80 %}
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">{{ report.score }}%</span>
+                                        {% elif report.score >= 70 %}
+                                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill">{{ report.score }}%</span>
+                                        {% else %}
+                                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill">{{ report.score }}%</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        <a href="{% url 'analysis:report_detail' analysis_id=report.id %}" class="btn btn-sm btn-indigo-gradient py-0.5 px-2 text-white text-decoration-none">Review</a>
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-center py-4">No assessments generated yet. Submit an idea above!</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bookmarks List -->
+        <div class="col-lg-4">
+            <div class="glass-card p-4 h-100">
+                <h3 class="h5 text-white mb-3">Saved Bookmarks</h3>
+                {% if saved_reports %}
+                    <div class="d-flex flex-column gap-3">
+                        {% for record in saved_reports %}
+                            <div class="p-3 rounded bg-darker d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h4 class="h6 text-white mb-1 text-truncate" style="max-width: 170px;">{{ record.startup_analysis.startup_idea.name }}</h4>
+                                    <span class="badge bg-secondary-subtle text-white border-0" style="font-size:0.7rem;">{{ record.startup_analysis.startup_idea.industry }}</span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="fw-bold fs-6 text-indigo" style="color:#818cf8;">{{ record.startup_analysis.score }}%</span>
+                                    <a href="{% url 'analysis:report_detail' analysis_id=record.startup_analysis.id %}" class="text-secondary hover-text-white" title="View details"><i class="bi bi-arrow-right-circle fs-5"></i></a>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-bookmark text-secondary display-5 d-block mb-3"></i>
+                        <p class="text-secondary small mb-0">Use the bookmark option on active validation reports to pin critical items here.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Include Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Industry Distribution Pie/Donut Chart
+    const indLabels = {{ industry_labels|safe }};
+    const indData = {{ industry_counts|safe }};
+    
+    if (indLabels.length > 0) {
+        new Chart(document.getElementById('industryDistributionChart'), {
+            type: 'doughnut',
+            data: {
+                labels: indLabels,
+                datasets: [{
+                    data: indData,
+                    backgroundColor: [
+                        '#6366f1', // Indigo
+                        '#10b981', // Emerald
+                        '#f59e0b', // Amber
+                        '#ef4444', // Red
+                        '#06b6d4'  // Cyan
+                    ],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            color: '#94a3b8',
+                            font: { family: 'Plus Jakarta Sans', size: 10 }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Score Progression Line Chart
+    const progLabels = {{ progression_labels|safe }};
+    const progScores = {{ progression_scores|safe }};
+
+    if (progLabels.length > 0) {
+        new Chart(document.getElementById('scoreProgressionChart'), {
+            type: 'line',
+            data: {
+                labels: progLabels,
+                datasets: [{
+                    label: 'Viability Rating (%)',
+                    data: progScores,
+                    fill: true,
+                    borderColor: '#818cf8',
+                    backgroundColor: 'rgba(99, 102, 241, 0.05)',
+                    tension: 0.3,
+                    borderWidth: 2,
+                    pointBackgroundColor: '#818cf8'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        grid: { color: 'rgba(255,255,255,0.03)' },
+                        ticks: { color: '#94a3b8', font: { family: 'Plus Jakarta Sans' } }
+                    },
+                    y: {
+                        min: 0,
+                        max: 100,
+                        grid: { color: 'rgba(255,255,255,0.03)' },
+                        ticks: { color: '#94a3b8', font: { family: 'Plus Jakarta Sans' } }
+                    }
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+    }
+</script>
+{% endblock %}

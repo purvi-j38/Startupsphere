@@ -1,0 +1,421 @@
+{% extends 'base.html' %}
+
+{% block title %}Report Metrics: {{ idea.name }} - StartupSphere AI{% endblock %}
+
+{% block content %}
+<!-- Main Report View Grid -->
+<div class="container py-4">
+    <div class="row g-4 animated-up">
+        
+        <!-- Header Metadata Box -->
+        <div class="col-12">
+            <div class="glass-card p-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-4">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="p-3 bg-indigo-subtle rounded-circle" style="background: rgba(99, 102, 241, 0.1);">
+                        <i class="bi bi-award fs-2 text-indigo" style="color: #818cf8;"></i>
+                    </div>
+                    <div>
+                        <span class="badge badge-glass-indigo text-uppercase mb-1">{{ idea.industry }}</span>
+                        <h1 class="h2 text-white mb-1">{{ idea.name }}</h1>
+                        <p class="text-secondary small mb-0"><i class="bi bi-calendar-check me-1"></i>Report Compiled on: {{ analysis.created_at|date:"M d, Y" }}</p>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <!-- Bookmark Action -->
+                    <form action="{% url 'reports:toggle_saved' analysis_id=analysis.id %}" method="post" class="m-0">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-glass-secondary">
+                            {% if is_saved %}
+                                <i class="bi bi-bookmark-fill text-warning me-1"></i> Bookmarked
+                            {% else %}
+                                <i class="bi bi-bookmark me-1"></i> Bookmark
+                            {% endif %}
+                        </button>
+                    </form>
+                    <!-- PDF Generation Link -->
+                    <a href="{% url 'reports:download_pdf' analysis_id=analysis.id %}" class="btn btn-indigo-gradient d-flex align-items-center gap-2">
+                        <i class="bi bi-file-earmark-pdf"></i> Export Executive PDF
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Custom Page Styles for Tabs -->
+        {% block extra_head %}
+        <style>
+            .nav-pills .nav-link {
+                color: var(--text-secondary);
+                transition: all 0.2s ease;
+                border: 1px solid transparent;
+                background: transparent;
+                white-space: nowrap;
+            }
+            .nav-pills .nav-link:hover {
+                color: var(--text-primary);
+                background: rgba(255, 255, 255, 0.05);
+            }
+            .nav-pills .nav-link.active {
+                background: var(--primary) !important;
+                color: #fff !important;
+                box-shadow: 0 4px 12px rgba(99, 102, 241, 0.25);
+            }
+            [data-theme="light"] .nav-pills .nav-link:hover {
+                background: rgba(0, 0, 0, 0.05);
+            }
+            .section-card-title {
+                border-bottom: 2px solid rgba(99, 102, 241, 0.15);
+                padding-bottom: 0.5rem;
+            }
+        </style>
+        {% endblock %}
+
+        <!-- Tab Selection Menu -->
+        <div class="col-12 mt-4">
+            <div class="glass-card p-2 rounded-pill overflow-x-auto">
+                <ul class="nav nav-pills gap-2 flex-nowrap flex-md-wrap justify-content-start justify-content-md-center border-0" id="advisoryTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active rounded-pill fw-semibold px-4 py-2" id="summary-tab" data-bs-toggle="tab" data-bs-target="#summary-panel" type="button" role="tab" aria-controls="summary-panel" aria-selected="true">
+                            <i class="bi bi-file-earmark-bar-graph me-1"></i> Summary & Verdict
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link rounded-pill fw-semibold px-4 py-2" id="problem-tab" data-bs-toggle="tab" data-bs-target="#problem-panel" type="button" role="tab" aria-controls="problem-panel" aria-selected="false">
+                            <i class="bi bi-puzzle me-1"></i> Problem & Customer Fit
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link rounded-pill fw-semibold px-4 py-2" id="market-tab" data-bs-toggle="tab" data-bs-target="#market-panel" type="button" role="tab" aria-controls="market-panel" aria-selected="false">
+                            <i class="bi bi-globe me-1"></i> Market & SWOT
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link rounded-pill fw-semibold px-4 py-2" id="financial-tab" data-bs-toggle="tab" data-bs-target="#financial-panel" type="button" role="tab" aria-controls="financial-panel" aria-selected="false">
+                            <i class="bi bi-cash-coin me-1"></i> Business & Financials
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link rounded-pill fw-semibold px-4 py-2" id="roadmap-tab" data-bs-toggle="tab" data-bs-target="#roadmap-panel" type="button" role="tab" aria-controls="roadmap-panel" aria-selected="false">
+                            <i class="bi bi-signpost-split me-1"></i> MVP & Roadmap
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link rounded-pill fw-semibold px-4 py-2" id="risks-tab" data-bs-toggle="tab" data-bs-target="#risks-panel" type="button" role="tab" aria-controls="risks-panel" aria-selected="false">
+                            <i class="bi bi-shield-exclamation me-1"></i> Risks & Tech
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link rounded-pill fw-semibold px-4 py-2" id="pitch-tab" data-bs-toggle="tab" data-bs-target="#pitch-panel" type="button" role="tab" aria-controls="pitch-panel" aria-selected="false">
+                            <i class="bi bi-megaphone me-1"></i> Pitch & Pivot
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Tab Content Layout -->
+        <div class="col-12 mt-4">
+            <div class="tab-content" id="advisoryTabsContent">
+                
+                <!-- 1. Summary & Verdict Panel -->
+                <div class="tab-pane fade show active" id="summary-panel" role="tabpanel" aria-labelledby="summary-tab">
+                    <div class="row g-4">
+                        <div class="col-lg-8">
+                            <div class="glass-card p-4 h-100">
+                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-award-fill me-2 text-indigo" style="color: #818cf8;"></i>Executive Advisory & Recommendation</h3>
+                                <div class="text-secondary mb-0 leading-relaxed">
+                                    {{ analysis.validation_summary|linebreaksbr }}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg-4">
+                            <div class="glass-card p-4 text-center mb-4">
+                                <h3 class="h5 text-white mb-3">Viability Score</h3>
+                                <div class="d-flex justify-content-center mb-3">
+                                    {% if analysis.score >= 80 %}
+                                        <div class="score-gauge" style="--score-val: {{ analysis.score }}; --score-glow: rgba(16, 185, 129, 0.4); --score-color: var(--accent);">
+                                            <div class="score-content">
+                                                <div class="score-num text-gradient-indigo">{{ analysis.score }}</div>
+                                                <div class="small text-secondary fw-semibold">Viable</div>
+                                            </div>
+                                        </div>
+                                    {% elif analysis.score >= 70 %}
+                                        <div class="score-gauge" style="--score-val: {{ analysis.score }}; --score-glow: rgba(245, 158, 11, 0.4); --score-color: var(--warning);">
+                                            <div class="score-content">
+                                                <div class="score-num" style="color:var(--warning);">{{ analysis.score }}</div>
+                                                <div class="small text-secondary fw-semibold">Moderate</div>
+                                            </div>
+                                        </div>
+                                    {% else %}
+                                        <div class="score-gauge" style="--score-val: {{ analysis.score }}; --score-glow: rgba(239, 68, 68, 0.4); --score-color: var(--danger);">
+                                            <div class="score-content">
+                                                <div class="score-num" style="color:var(--danger);">{{ analysis.score }}</div>
+                                                <div class="small text-secondary fw-semibold">High Risk</div>
+                                            </div>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="glass-card p-4">
+                                <h3 class="h5 text-white mb-3"><i class="bi bi-chat-quote me-2 text-indigo" style="color: #818cf8;"></i>Elevator Pitch Moat</h3>
+                                <p class="blockquote p-3 rounded bg-darker border-start border-primary border-4 text-white small" style="font-style:italic;">
+                                    "{{ analysis.elevator_pitch }}"
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Problem & Customer Fit Panel -->
+                <div class="tab-pane fade" id="problem-panel" role="tabpanel" aria-labelledby="problem-tab">
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <div class="glass-card p-4 h-100">
+                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-puzzle me-2 text-indigo" style="color:#818cf8;"></i>Problem-Solution Fit Analysis</h3>
+                                <p class="text-secondary small leading-relaxed">{{ analysis.problem_analysis|linebreaksbr }}</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="glass-card p-4 h-100">
+                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-people me-2 text-indigo" style="color:#818cf8;"></i>Customer Persona Analysis</h3>
+                                <p class="text-secondary small leading-relaxed">{{ analysis.audience_analysis|linebreaksbr }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Market & SWOT Panel -->
+                <div class="tab-pane fade" id="market-panel" role="tabpanel" aria-labelledby="market-tab">
+                    <div class="row g-4">
+                        <div class="col-lg-8">
+                            <div class="glass-card p-4 mb-4">
+                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-graph-up me-2 text-indigo" style="color:#818cf8;"></i>Market Opportunity & Trends</h3>
+                                <p class="text-secondary small leading-relaxed">{{ analysis.market_potential.narrative|linebreaksbr }}</p>
+                            </div>
+                            
+                            <!-- SWOT Matrix -->
+                            <div class="glass-card p-4 mb-4">
+                                <h3 class="h5 text-white mb-4"><i class="bi bi-grid-3x3-gap me-2 text-indigo" style="color:#818cf8;"></i>Strategic SWOT Analysis</h3>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <div class="p-3 rounded h-100" style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.2);">
+                                            <h4 class="h6 fw-bold text-success mb-2"><i class="bi bi-plus-circle me-1"></i> Strengths</h4>
+                                            <ul class="text-secondary small ps-3 mb-0">
+                                                {% for item in analysis.swot_analysis.strengths %}
+                                                    <li class="mb-1">{{ item }}</li>
+                                                {% endfor %}
+                                            </ul>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="p-3 rounded h-100" style="background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.2);">
+                                            <h4 class="h6 fw-bold text-danger mb-2"><i class="bi bi-dash-circle me-1"></i> Weaknesses</h4>
+                                            <ul class="text-secondary small ps-3 mb-0">
+                                                {% for item in analysis.swot_analysis.weaknesses %}
+                                                    <li class="mb-1">{{ item }}</li>
+                                                {% endfor %}
+                                            </ul>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="p-3 rounded h-100" style="background: rgba(14, 165, 233, 0.08); border: 1px solid rgba(14, 165, 233, 0.2);">
+                                            <h4 class="h6 fw-bold text-info mb-2"><i class="bi bi-arrow-up-right-circle me-1"></i> Opportunities</h4>
+                                            <ul class="text-secondary small ps-3 mb-0">
+                                                {% for item in analysis.swot_analysis.opportunities %}
+                                                    <li class="mb-1">{{ item }}</li>
+                                                {% endfor %}
+                                            </ul>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="p-3 rounded h-100" style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.2);">
+                                            <h4 class="h6 fw-bold text-warning mb-2"><i class="bi bi-slash-circle me-1"></i> Threats</h4>
+                                            <ul class="text-secondary small ps-3 mb-0">
+                                                {% for item in analysis.swot_analysis.threats %}
+                                                    <li class="mb-1">{{ item }}</li>
+                                                {% endfor %}
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Competitors -->
+                            <div class="glass-card p-4">
+                                <h3 class="h5 text-white mb-3"><i class="bi bi-person-exclamation me-2 text-indigo" style="color:#818cf8;"></i>Competitor Landscapes</h3>
+                                <div class="table-responsive">
+                                    <table class="table table-dark table-striped table-hover mb-0" style="--bs-table-bg: transparent; background: transparent; border-color: rgba(255,255,255,0.06);">
+                                        <thead>
+                                            <tr class="text-white border-bottom" style="border-color: rgba(255,255,255,0.1) !important;">
+                                                <th>Competitor Name</th>
+                                                <th>Core Weakness</th>
+                                                <th>Our Unique Differentiation</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="text-secondary small">
+                                            {% for comp in analysis.competitor_analysis %}
+                                                <tr>
+                                                    <td class="fw-semibold text-white">{{ comp.name }}</td>
+                                                    <td>{{ comp.weakness }}</td>
+                                                    <td>{{ comp.differentiation }}</td>
+                                                </tr>
+                                            {% empty %}
+                                                <tr>
+                                                    <td colspan="3" class="text-center">No competitors registered.</td>
+                                                </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right Sizing Sidebar -->
+                        <div class="col-lg-4">
+                            <div class="glass-card p-4">
+                                <h3 class="h5 text-white mb-3"><i class="bi bi-bar-chart-steps me-2 text-indigo" style="color:#818cf8;"></i>Market Valuation (TAM/SAM/SOM)</h3>
+                                <div class="row g-3">
+                                    <div class="col-12 py-2 border-bottom" style="border-color: rgba(255,255,255,0.05) !important;">
+                                        <div class="small text-secondary fw-semibold">TAM (Total Addressable Market)</div>
+                                        <div class="h5 text-white font-heading mb-0">{{ analysis.market_potential.tam }}</div>
+                                    </div>
+                                    <div class="col-12 py-2 border-bottom" style="border-color: rgba(255,255,255,0.05) !important;">
+                                        <div class="small text-secondary fw-semibold">SAM (Serviceable Addressable Market)</div>
+                                        <div class="h5 text-white font-heading mb-0">{{ analysis.market_potential.sam }}</div>
+                                    </div>
+                                    <div class="col-12 py-2 border-bottom" style="border-color: rgba(255,255,255,0.05) !important;">
+                                        <div class="small text-secondary fw-semibold">SOM (Serviceable Obtainable Market)</div>
+                                        <div class="h5 text-white font-heading mb-0">{{ analysis.market_potential.som }}</div>
+                                    </div>
+                                    <div class="col-12 py-2">
+                                        <div class="small text-secondary fw-semibold">Market CAGR Growth Rate</div>
+                                        <div class="h6 text-white font-heading mb-0" style="color:#818cf8;"><i class="bi bi-graph-up-arrow me-1"></i>{{ analysis.market_potential.growth_rate }}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Business & Financials Panel -->
+                <div class="tab-pane fade" id="financial-panel" role="tabpanel" aria-labelledby="financial-tab">
+                    <div class="row g-4">
+                        <div class="col-lg-6">
+                            <div class="glass-card p-4 h-100">
+                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-card-checklist me-2 text-indigo" style="color:#818cf8;"></i>Business Model Canvas & Unit Economics</h3>
+                                <p class="text-secondary small leading-relaxed">{{ analysis.revenue_model|linebreaksbr }}</p>
+                            </div>
+                        </div>
+                        <div class="col-lg-6">
+                            <div class="glass-card p-4 h-100">
+                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-piggy-bank me-2 text-indigo" style="color:#818cf8;"></i>3-Year Projections & Fund Allocations</h3>
+                                <p class="text-secondary small leading-relaxed">{{ analysis.investment_requirement|linebreaksbr }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. MVP & Roadmap Panel -->
+                <div class="tab-pane fade" id="roadmap-panel" role="tabpanel" aria-labelledby="roadmap-tab">
+                    <div class="row g-4">
+                        <div class="col-lg-8">
+                            <div class="glass-card p-4 mb-4">
+                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-calendar-event me-2 text-indigo" style="color:#818cf8;"></i>12-Month Execution Roadmap</h3>
+                                <div class="accordion accordion-flush" id="roadmapAccordion" style="--bs-accordion-bg: transparent;">
+                                    {% for phase in analysis.growth_roadmap %}
+                                        <div class="accordion-item glass-card mb-2 border-0 overflow-hidden" style="background: rgba(15, 23, 42, 0.4);">
+                                            <h2 class="accordion-header" id="heading-{{ forloop.counter }}">
+                                                <button class="accordion-button {% if not forloop.first %}collapsed{% endif %} text-white font-heading fw-semibold" style="background:transparent; box-shadow:none;" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-{{ forloop.counter }}" aria-expanded="{% if forloop.first %}true{% else %}false{% endif %}" aria-controls="collapse-{{ forloop.counter }}">
+                                                    {{ phase.phase }}
+                                                </button>
+                                            </h2>
+                                            <div id="collapse-{{ forloop.counter }}" class="accordion-collapse collapse {% if forloop.first %}show{% endif %}" aria-labelledby="heading-{{ forloop.counter }}" data-bs-parent="#roadmapAccordion">
+                                                <div class="accordion-body text-secondary small pt-0">
+                                                    <ul class="ps-3 mb-0">
+                                                        {% for mil in phase.milestones %}
+                                                            <li class="mb-2">{{ mil }}</li>
+                                                        {% endfor %}
+                                                    </ul>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            
+                            <div class="glass-card p-4">
+                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-signpost me-2 text-indigo" style="color:#818cf8;"></i>Go-To-Market (GTM) Strategy & KPIs</h3>
+                                <p class="text-secondary small leading-relaxed">{{ analysis.marketing_strategies|linebreaksbr }}</p>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-4">
+                            <div class="glass-card p-4 h-100">
+                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-list-check me-2 text-indigo" style="color:#818cf8;"></i>MVP Blueprint Suggestions</h3>
+                                <p class="text-secondary small leading-relaxed">{{ analysis.mvp_suggestions|linebreaksbr }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 6. Risks & Tech Panel -->
+                <div class="tab-pane fade" id="risks-panel" role="tabpanel" aria-labelledby="risks-tab">
+                    <div class="row g-4">
+                        <div class="col-lg-8">
+                            <div class="glass-card p-4 h-100">
+                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-shield-exclamation me-2 text-indigo" style="color:#818cf8;"></i>Risk Assessment & Regulatory Compliance</h3>
+                                <p class="text-secondary small leading-relaxed">{{ analysis.risks_challenges|linebreaksbr }}</p>
+                            </div>
+                        </div>
+                        <div class="col-lg-4">
+                            <div class="glass-card p-4 h-100">
+                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-cpu me-2 text-indigo" style="color:#818cf8;"></i>Tech Architecture stack</h3>
+                                <div class="small text-secondary">
+                                    {% for cat, techs in tech_stack.items %}
+                                        <div class="mb-3">
+                                            <span class="text-white fw-semibold small text-uppercase" style="font-size:0.75rem;">{{ cat|capfirst }}:</span>
+                                            <div class="d-flex flex-wrap gap-1 mt-1">
+                                                {% for t in techs %}
+                                                    <span class="badge text-white rounded bg-dark border-0 px-2 py-1" style="background:#070a13 !important; font-size:0.74rem;">{{ t }}</span>
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 7. Pitch & Pivot Panel -->
+                <div class="tab-pane fade" id="pitch-panel" role="tabpanel" aria-labelledby="pitch-tab">
+                    <div class="row g-4">
+                        <div class="col-lg-6">
+                            <div class="glass-card p-4 mb-4">
+                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-wallet2 me-2 text-indigo" style="color:#818cf8;"></i>Investor Directory & Pitching Strategy</h3>
+                                <p class="text-secondary small leading-relaxed">{{ analysis.pitching_guide|linebreaksbr }}</p>
+                            </div>
+                            <div class="glass-card p-4">
+                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-vector-pen me-2 text-indigo" style="color:#818cf8;"></i>VC Investor Pitch Case</h3>
+                                <p class="text-secondary small leading-relaxed">{{ analysis.investor_pitch|linebreaksbr }}</p>
+                            </div>
+                        </div>
+                        <div class="col-lg-6">
+                            <div class="glass-card p-4 mb-4">
+                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-arrow-left-right me-2 text-indigo" style="color:#818cf8;"></i>Pivot & Modification Suggestions</h3>
+                                <p class="text-secondary small leading-relaxed">{{ analysis.modification_suggestions|linebreaksbr }}</p>
+                            </div>
+                            <div class="glass-card p-4">
+                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-signpost-2 me-2 text-indigo" style="color:#818cf8;"></i>Growth & Scaling Strategy</h3>
+                                <p class="text-secondary small leading-relaxed">{{ analysis.future_scope|linebreaksbr }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+
+{% block title %}Validate Startup Idea - StartupSphere AI{% endblock %}
+
+{% block nav_submit %}active{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center animated-up">
+        <div class="col-lg-9">
+            <div class="glass-card p-5">
+                <div class="d-flex align-items-center justify-content-between mb-4 border-bottom pb-3" style="border-color: rgba(255,255,255,0.08) !important;">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="p-3 bg-indigo-subtle rounded-circle" style="background: rgba(99, 102, 241, 0.1);">
+                            <i class="bi bi-rocket-takeoff fs-3 text-indigo" style="color: #818cf8;"></i>
+                        </div>
+                        <div>
+                            <h2 class="h3 mb-1 text-gradient-primary">Consultant Submission Desk</h2>
+                            <p class="text-secondary small mb-0">Submit your business proposal to generate a comprehensive AI advisory report.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <form id="submissionForm" method="post" action="{% url 'startup:submit' %}">
+                    {% csrf_token %}
+
+                    <!-- Form Section: Meta Details -->
+                    <h4 class="h6 text-white text-uppercase tracking-wider mb-3 pb-2 border-bottom border-secondary-subtle" style="color:#818cf8; border-color:rgba(255,255,255,0.08) !important;">1. Base Target Matrix</h4>
+                    <div class="row mb-4">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label small fw-semibold text-white">Startup Name / Working Project Title</label>
+                            {{ form.name }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label small fw-semibold text-white">Industry Category</label>
+                            {{ form.industry }}
+                            <datalist id="industry-list">
+                                <option value="SaaS & Cloud Computing">
+                                <option value="FinTech & Blockchain">
+                                <option value="EdTech & Online Education">
+                                <option value="HealthTech & BioTech">
+                                <option value="E-Commerce & Retail">
+                                <option value="Clean Energy & Sustainability">
+                            </datalist>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label small fw-semibold text-white">Target Country Focus</label>
+                            {{ form.target_country }}
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label small fw-semibold text-white">Operational Budget (USD)</label>
+                            {{ form.estimated_budget }}
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label small fw-semibold text-white">Target Funding (USD)</label>
+                            {{ form.funding_requirement }}
+                        </div>
+                    </div>
+
+                    <!-- Form Section: Narrative Details -->
+                    <h4 class="h6 text-white text-uppercase tracking-wider mb-3 pb-2 border-bottom border-secondary-subtle" style="color:#818cf8; border-color:rgba(255,255,255,0.08) !important;">2. Business Context & Moats</h4>
+                    
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-white">Core Solution & Idea Description</label>
+                        {{ form.description }}
+                        <div class="form-text text-secondary mb-2" style="font-size:0.75rem;">Describe the product service, delivery model, and value.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-white">Problem Statement</label>
+                        {{ form.problem_statement }}
+                        <div class="form-text text-secondary mb-2" style="font-size:0.75rem;">What customer friction point or niche pain are you solving?</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-white">Target Demographics / Buyer Persona</label>
+                        {{ form.target_audience }}
+                        <div class="form-text text-secondary mb-2" style="font-size:0.75rem;">Who buys this product? Identify user profiles and behavior indices.</div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label small fw-semibold text-white">Additional Strategic Guidelines (Optional)</label>
+                        {{ form.additional_notes }}
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-3 pt-3 border-top" style="border-top-color:rgba(255,255,255,0.08) !important;">
+                        <a href="{% url 'dashboard:index' %}" class="btn btn-glass-secondary px-4">Cancel</a>
+                        <button type="submit" class="btn btn-indigo-gradient px-5 d-flex align-items-center gap-2">
+                            <i class="bi bi-cpu"></i>Run Validation Assessment
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- AI Consultant Loading Modal Overlay -->
+<div class="modal fade" id="loadingModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-card border-0 p-4" style="background:#0f172a;">
+            <div class="modal-body text-center py-4">
+                <div class="spinner-border text-indigo mb-4" role="status" style="width: 4rem; height: 4rem; color: #818cf8;">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <h4 class="h5 text-white mb-2 font-heading">Consultant Panel Processing...</h4>
+                <p class="text-secondary small mb-3">
+                    Our AI models and financial calculators are verifying your submission parameters. please wait.
+                </p>
+                <div class="glass-card p-3 bg-darker text-start border-0 text-white shadow-sm" style="font-size: 0.8rem; font-family: monospace;">
+                    <div id="status-1" class="text-indigo mb-1"><i class="bi bi-circle-fill me-2 fs-6"></i>Initializing parameters...</div>
+                    <div id="status-2" class="text-secondary mb-1"><i class="bi bi-circle me-2 fs-6"></i>Drafting 2x2 SWOT grid...</div>
+                    <div id="status-3" class="text-secondary mb-1"><i class="bi bi-circle me-2 fs-6"></i>Sizing TAM / SAM / SOM...</div>
+                    <div id="status-4" class="text-secondary"><i class="bi bi-circle me-2 fs-6"></i>Building 12-month roadmaps...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.getElementById('submissionForm').addEventListener('submit', function(e) {
+        // Trigger Bootstrap modal showing loading feedback
+        const loadingModal = new bootstrap.Modal(document.getElementById('loadingModal'));
+        loadingModal.show();
+        
+        let step = 1;
+        const interval = setInterval(() => {
+            if (step === 1) {
+                document.getElementById('status-1').className = 'text-success';
+                document.getElementById('status-2').className = 'text-indigo';
+                step++;
+            } else if (step === 2) {
+                document.getElementById('status-2').className = 'text-success';
+                document.getElementById('status-3').className = 'text-indigo';
+                step++;
+            } else if (step === 3) {
+                document.getElementById('status-3').className = 'text-success';
+                document.getElementById('status-4').className = 'text-indigo';
+                step++;
+            } else if (step === 4) {
+                document.getElementById('status-4').className = 'text-success';
+                clearInterval(interval);
+            }
+        }, 1200);
+    });
+</script>
+{% endblock %}

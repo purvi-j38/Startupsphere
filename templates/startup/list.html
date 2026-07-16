@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+
+{% block title %}My Proposals - StartupSphere AI{% endblock %}
+
+{% block nav_ideas %}active{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-5 border-bottom pb-3" style="border-color: rgba(255,255,255,0.08) !important;">
+        <div>
+            <h1 class="h2 text-gradient-primary mb-1">My Stored Proposals</h1>
+            <p class="text-secondary small mb-0">Browse and manage your submitted business ideas and validation reports.</p>
+        </div>
+        <a href="{% url 'startup:submit' %}" class="btn btn-indigo-gradient d-flex align-items-center gap-2">
+            <i class="bi bi-plus-circle"></i>New Assessment
+        </a>
+    </div>
+
+    <!-- Search / Filter Card -->
+    <div class="glass-card p-4 mb-4">
+        <form method="get" action="{% url 'startup:list' %}" class="row g-3 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label small fw-semibold text-secondary">Search by Name</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-darker border-0 text-secondary" style="border-radius:10px 0 0 10px;"><i class="bi bi-search"></i></span>
+                    <input type="text" name="search" class="form-control form-glass-input" style="border-radius:0 10px 10px 0;" placeholder="Keyword search..." value="{{ search_query }}">
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold text-secondary">Filter by Industry</label>
+                <select name="industry" class="form-select form-glass-input">
+                    <option value="">All Industries</option>
+                    {% for ind in unique_industries %}
+                        <option value="{{ ind }}" {% if industry_filter == ind %}selected{% endif %}>{{ ind }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-indigo-gradient flex-grow-1"><i class="bi bi-funnel"></i> Apply</button>
+                {% if search_query or industry_filter %}
+                    <a href="{% url 'startup:list' %}" class="btn btn-glass-secondary"><i class="bi bi-x-lg"></i> Clear</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <!-- Proposals Grid -->
+    <div class="row g-4">
+        {% if ideas %}
+            {% for idea in ideas %}
+                <div class="col-md-6 col-lg-4 animated-up">
+                    <div class="glass-card p-4 h-100 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <span class="badge badge-glass-indigo text-uppercase">{{ idea.industry }}</span>
+                                {% if idea.analysis %}
+                                    {% if idea.analysis.score >= 80 %}
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">{{ idea.analysis.score }}/100</span>
+                                    {% elif idea.analysis.score >= 70 %}
+                                        <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill">{{ idea.analysis.score }}/100</span>
+                                    {% else %}
+                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill">{{ idea.analysis.score }}/100</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="badge bg-secondary-subtle text-secondary border rounded-pill">Pending</span>
+                                {% endif %}
+                            </div>
+
+                            <h3 class="h5 text-white mb-2">{{ idea.name }}</h3>
+                            <p class="text-secondary small mb-3 text-truncate-3" style="display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; height:60px;">
+                                {{ idea.description }}
+                            </p>
+
+                            <div class="row g-2 mb-3 py-2 border-top border-bottom" style="border-color: rgba(255,255,255,0.05) !important; font-size:0.8rem;">
+                                <div class="col-6 text-secondary"><i class="bi bi-geo-alt me-1 text-indigo"></i>{{ idea.target_country }}</div>
+                                <div class="col-6 text-secondary"><i class="bi bi-wallet2 me-1 text-indigo"></i>${{ idea.estimated_budget|floatformat:0 }}</div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-2 mt-3">
+                            {% if idea.analysis %}
+                                <a href="{% url 'analysis:report_detail' analysis_id=idea.analysis.id %}" class="btn btn-indigo-gradient flex-grow-1 py-1.5 small">
+                                    <i class="bi bi-eye"></i> View Report
+                                </a>
+                                <a href="{% url 'reports:download_pdf' analysis_id=idea.analysis.id %}" class="btn btn-glass-secondary px-3 py-1.5 small" title="Download PDF">
+                                    <i class="bi bi-file-pdf text-danger"></i>
+                                </a>
+                            {% else %}
+                                <span class="text-secondary small py-2">Analysis details unavailable</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="col-12 text-center py-5">
+                <div class="glass-card p-5 max-width-600 mx-auto">
+                    <i class="bi bi-inbox-fill text-secondary display-3 mb-3"></i>
+                    <h3 class="h4 text-white mb-2">No proposals discovered</h3>
+                    <p class="text-secondary small mb-4">You haven't submitted any startup ideas for validation yet.</p>
+                    <a href="{% url 'startup:submit' %}" class="btn btn-indigo-gradient px-4">Register your first idea</a>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

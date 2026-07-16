@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+
+{% block title %}StartupSphere AI - AI Powered Startup Validation & Business Planning{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    
+    <!-- Hero Section -->
+    <div class="row align-items-center justify-content-between g-5 py-5 animated-up">
+        <div class="col-lg-6">
+            <span class="badge mb-3 px-3 py-2 rounded-pill uppercase badge-glass-indigo text-uppercase tracking-wider">
+                <i class="bi bi-stars me-1 text-warning"></i>Next-Gen Idea Validation
+            </span>
+            <h1 class="display-4 fw-bold mb-4 text-gradient-primary">
+                Turn Your Raw Ideas Into Structured Startups
+            </h1>
+            <p class="lead text-secondary mb-4 fs-5" style="line-height: 1.8;">
+                StartupSphere AI acts as your virtual consulting incubation team. Submit your startup idea, targets, and constraints to generate rich reports containing SWOT, competitive landscape mapping, TAM/SAM/SOM sizing, and 12-month roadmap targets.
+            </p>
+            <div class="d-flex flex-wrap gap-3">
+                {% if user.is_authenticated %}
+                    <a href="{% url 'dashboard:index' %}" class="btn btn-indigo-gradient btn-lg px-4 d-flex align-items-center gap-2">
+                        <i class="bi bi-columns-gap"></i>Go to Dashboard
+                    </a>
+                {% else %}
+                    <a href="{% url 'accounts:register' %}" class="btn btn-indigo-gradient btn-lg px-4 d-flex align-items-center gap-2">
+                        <i class="bi bi-rocket-takeoff"></i>Validate For Free
+                    </a>
+                {% endif %}
+                <a href="#features" class="btn btn-glass-secondary btn-lg px-4">
+                    Learn How It Works
+                </a>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="glass-card p-4 text-center position-relative overflow-hidden">
+                <div class="position-absolute top-0 start-0 w-100 h-100 bg-indigo opacity-10" style="background:radial-gradient(ellipse at center, rgba(99, 102, 241, 0.15) 0%, transparent 70%);"></div>
+                <div class="my-4 position-relative z-1 d-flex justify-content-center">
+                    <div class="score-gauge" style="--score-val: 86; --score-glow: rgba(16, 185, 129, 0.4); --score-color: var(--accent);">
+                        <div class="score-content">
+                            <div class="score-num" style="color: var(--accent);">86</div>
+                            <div class="small text-secondary fw-semibold">Viable</div>
+                        </div>
+                    </div>
+                </div>
+                <h3 class="h5 mb-2 position-relative z-1">Dynamic Score Profiling</h3>
+                <p class="small text-secondary mb-4 px-3 position-relative z-1">
+                    AI models score your proposal against target markets, budget viability margins, SWOT items, and audience sizing metrics.
+                </p>
+                <div class="glass-card p-3 text-start bg-darker border-0 mx-2">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-semibold text-white small"><i class="bi bi-lightbulb-fill text-warning me-2"></i>Mock AI Engine Fallback</span>
+                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1" style="font-size:0.7rem;">Active</span>
+                    </div>
+                    <div class="small text-secondary mt-1" style="font-size: 0.8rem;">
+                        If your Google Gemini key is offline, our deterministic pattern layer mocks professional results.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Metrics Grid -->
+    <a id="stats"></a>
+    <div class="row g-4 py-5 my-3 animated-up" style="animation-delay: 0.1s;">
+        <div class="col-md-4">
+            <div class="glass-card p-4 text-center">
+                <div class="d-inline-flex p-3 rounded-circle bg-indigo-subtle mb-3" style="background: rgba(99, 102, 241, 0.1);">
+                    <i class="bi bi-journals fs-3 text-indigo" style="color:#818cf8;"></i>
+                </div>
+                <h3 class="display-6 fw-bold text-white">{{ total_ideas|default:"12" }}</h3>
+                <p class="text-secondary mb-0 fw-semibold">Startup Ideas Submitted</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="glass-card p-4 text-center">
+                <div class="d-inline-flex p-3 rounded-circle bg-success-subtle mb-3" style="background: rgba(16, 185, 129, 0.1);">
+                    <i class="bi bi-file-earmark-pdf fs-3 text-success"></i>
+                </div>
+                <h3 class="display-6 fw-bold text-white">{{ total_reports|default:"8" }}</h3>
+                <p class="text-secondary mb-0 fw-semibold">PDF Reports Exported</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="glass-card p-4 text-center">
+                <div class="d-inline-flex p-3 rounded-circle bg-warning-subtle mb-3" style="background: rgba(245, 158, 11, 0.1);">
+                    <i class="bi bi-award fs-3 text-warning"></i>
+                </div>
+                <h3 class="display-6 fw-bold text-white">{{ avg_score|default:"76" }}%</h3>
+                <p class="text-secondary mb-0 fw-semibold">Average Viability Rating</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Features Overview -->
+    <a id="features"></a>
+    <div class="py-5 animated-up" style="animation-delay: 0.2s;">
+        <div class="text-center mb-5">
+            <h2 class="h2 display-5 fw-bold text-gradient-primary">Built for Practical Incubation</h2>
+            <p class="text-secondary mx-auto" style="max-width: 600px;">
+                Validate projects, college proposals, or business concepts against multi-layered professional assessments.
+            </p>
+        </div>
+        <div class="row g-4 justify-content-center">
+            
+            <div class="col-lg-4 col-md-6">
+                <div class="glass-card p-4 h-100">
+                    <div class="text-indigo fs-2 mb-3" style="color: #818cf8;"><i class="bi bi-bar-chart-steps"></i></div>
+                    <h3 class="h5 text-white mb-2">TAM / SAM / SOM Metrics</h3>
+                    <p class="text-secondary small mb-0">
+                        Calculate size profiles of your addressable demographics. Map pilot niches (SOM) up to universal target markets (TAM).
+                    </p>
+                </div>
+            </div>
+            
+            <div class="col-lg-4 col-md-6">
+                <div class="glass-card p-4 h-100">
+                    <div class="text-indigo fs-2 mb-3" style="color: #818cf8;"><i class="bi bi-grid-3x3-gap"></i></div>
+                    <h3 class="h5 text-white mb-2">2x2 SWOT Matrix</h3>
+                    <p class="text-secondary small mb-0">
+                        Discover operational highlights. AI maps lists of Strengths, Weaknesses, Opportunities, and Threat matrices in structural views.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-lg-4 col-md-6">
+                <div class="glass-card p-4 h-100">
+                    <div class="text-indigo fs-2 mb-3" style="color: #818cf8;"><i class="bi bi-calendar-event"></i></div>
+                    <h3 class="h5 text-white mb-2">12-Month Roadmap Scopes</h3>
+                    <p class="text-secondary small mb-0">
+                        Translate ideas to execution plans. Detailed milestone schedules map month 1-12 paths from prototyping up to scaling levels.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-lg-4 col-md-6">
+                <div class="glass-card p-4 h-100">
+                    <div class="text-indigo fs-2 mb-3" style="color: #818cf8;"><i class="bi bi-shield-check"></i></div>
+                    <h3 class="h5 text-white mb-2">Competitive Differentiations</h3>
+                    <p class="text-secondary small mb-0">
+                        Determine primary threats early. Understand strengths/weaknesses of typical players and build your specific value moat.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-lg-4 col-md-6">
+                <div class="glass-card p-4 h-100">
+                    <div class="text-indigo fs-2 mb-3" style="color: #818cf8;"><i class="bi bi-patch-check"></i></div>
+                    <h3 class="h5 text-white mb-2">Tech Stack Recommendations</h3>
+                    <p class="text-secondary small mb-0">
+                        Acquire detailed infrastructure checklists customized to your budget limits and industry constraints.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-lg-4 col-md-6">
+                <div class="glass-card p-4 h-100">
+                    <div class="text-indigo fs-2 mb-3" style="color: #818cf8;"><i class="bi bi-file-pdf"></i></div>
+                    <h3 class="h5 text-white mb-2">ReportLab PDF Generators</h3>
+                    <p class="text-secondary small mb-0">
+                        Export beautiful validation certificates containing comprehensive analysis layouts, page counts, signature blocks, and corporate stylesheets.
+                    </p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

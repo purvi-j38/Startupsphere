@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block title %}My Profile - StartupSphere AI{% endblock %}
+
+{% block nav_settings %}active{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center animated-up">
+        <div class="col-md-7">
+            <div class="glass-card p-5">
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <div class="p-3 bg-indigo-subtle rounded-circle" style="background: rgba(99, 102, 241, 0.1);">
+                        <i class="bi bi-person-gear fs-3 text-indigo" style="color: #818cf8;"></i>
+                    </div>
+                    <div>
+                        <h2 class="h3 mb-1 text-gradient-primary">Profile Configuration</h2>
+                        <p class="text-secondary small mb-0">Update your background details to tailor future verification reports.</p>
+                    </div>
+                </div>
+
+                <form method="post" action="{% url 'accounts:profile' %}">
+                    {% csrf_token %}
+
+                    <h4 class="h6 text-white text-uppercase tracking-wider mb-3 pb-2 border-bottom border-secondary-subtle" style="color:#818cf8; border-color:rgba(255,255,255,0.08) !important;">Personal Information</h4>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6 mb-3 mb-md-0">
+                            <label class="form-label small fw-semibold text-white">First Name</label>
+                            {{ u_form.first_name }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-white">Last Name</label>
+                            {{ u_form.last_name }}
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label small fw-semibold text-white">Email Address</label>
+                        {{ u_form.email }}
+                        <div class="form-text text-secondary" style="font-size:0.75rem;">Email details are synchronized with authentication registers and cannot be changed.</div>
+                    </div>
+
+                    <h4 class="h6 text-white text-uppercase tracking-wider mb-3 pb-2 border-bottom border-secondary-subtle" style="color:#818cf8; border-color:rgba(255,255,255,0.08) !important;">Expertise & Background</h4>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-white">Bio Summary</label>
+                        {{ p_form.bio }}
+                        {% if p_form.bio.errors %}
+                            <div class="text-danger small">{{ p_form.bio.errors.as_text }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label small fw-semibold text-white">Industry Focus & Experience</label>
+                        {{ p_form.industry_experience }}
+                        {% if p_form.industry_experience.errors %}
+                            <div class="text-danger small">{{ p_form.industry_experience.errors.as_text }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-3 mt-4 pt-3 border-top" style="border-top-color:rgba(255,255,255,0.08) !important;">
+                        <a href="{% url 'dashboard:index' %}" class="btn btn-glass-secondary px-4">Discard changes</a>
+                        <button type="submit" class="btn btn-indigo-gradient px-4">Save Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,5 @@
+Django>=5.0
+pymysql
+python-dotenv
+reportlab
+google-genai
