@@ -13,7 +13,7 @@ load_dotenv(BASE_DIR / '.env')
 
 SECRET_KEY = os.getenv("SECRET_KEY", "django-insecure-fallback-temp-key-1893478923")
 
-DEBUG = os.getenv("DEBUG", "True").lower() == "true"
+DEBUG = os.getenv("DEBUG", "False").lower() == "true"
 
 ALLOWED_HOSTS = [
     host.strip() for host in os.getenv("ALLOWED_HOSTS", "127.0.0.1,localhost,startupsphere-sigma.vercel.app,startupsphere-g74cgyrnt-me-cff6.vercel.app").split(",") if host.strip()
