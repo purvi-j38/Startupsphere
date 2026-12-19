@@ -42,6 +42,11 @@ class StartupAnalysis(models.Model):
     # Extended advisory fields
     pitching_guide = models.TextField(help_text="Where to pitch, VC listings, and investor target list", default="")
     modification_suggestions = models.TextField(help_text="Suggestions for pivots or tweaks if the idea already exists", default="")
+    nlp_insights = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text="Structured diagnostics from spaCy, NLTK, scikit-learn, Gensim, YAKE, and Sentence Transformers"
+    )
     
     created_at = models.DateTimeField(auto_now_add=True)
 

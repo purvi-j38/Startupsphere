@@ -152,5 +152,11 @@ MESSAGE_TAGS = {
     messages.ERROR: 'danger',
 }
 
-# AI Settings
+# AI / NLP Settings
+# Hybrid mode: local multi-library NLP (spaCy, NLTK, scikit-learn, Gensim, YAKE, Sentence Transformers)
+# ALWAYS runs first for scoring, classification, entities, sentiment, keywords, topics, and similarity.
+# Gemini enriches only the open-ended generative/strategic fields (competitors, MVP steps, tech stack,
+# SWOT, market sizing, roadmap, regulatory risks, pitches, etc.) grounded in those NLP outputs.
+USE_GEMINI_ENRICHMENT = os.getenv("USE_GEMINI_ENRICHMENT", "True").lower() == "true"
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")

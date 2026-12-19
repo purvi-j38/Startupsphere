@@ -3,3 +3,9 @@ pymysql
 python-dotenv
 reportlab
 google-genai
+spacy>=3.7
+nltk>=3.8
+scikit-learn>=1.3
+gensim>=4.3
+yake>=0.4.8
+sentence-transformers>=2.6

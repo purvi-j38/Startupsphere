@@ -30,5 +30,6 @@ def report_detail(request, analysis_id):
         'idea': analysis.startup_idea,
         'is_saved': is_saved,
         'tech_stack': tech_stack,
+        'nlp_insights': analysis.nlp_insights or {},
     }
     return render(request, 'analysis/report_detail.html', context)

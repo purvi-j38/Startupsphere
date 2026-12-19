@@ -1,0 +1,221 @@
+"""
+Thread-safe lazy model loader for StartupSphere's NLP libraries:
+spaCy, NLTK, scikit-learn, Gensim, YAKE, and Sentence Transformers.
+"""
+
+import logging
+import threading
+from typing import Dict, Any, Optional
+
+from .corpus import (
+    STARTUP_ARCHETYPES,
+    CATEGORY_TRAINING_DATA,
+    INTENT_TRAINING_DATA,
+    QUALITY_TRAINING_DATA,
+)
+
+logger = logging.getLogger(__name__)
+
+_LOCK = threading.RLock()
+_CACHE: Dict[str, Any] = {}
+
+
+def get_spacy_nlp():
+    """Load spaCy English model (en_core_web_sm) lazily."""
+    if "spacy" in _CACHE:
+        return _CACHE["spacy"]
+    with _LOCK:
+        if "spacy" in _CACHE:
+            return _CACHE["spacy"]
+        try:
+            import spacy
+            nlp = spacy.load("en_core_web_sm")
+            _CACHE["spacy"] = nlp
+            return nlp
+        except Exception as exc:
+            logger.warning(f"spaCy model load failed: {exc}")
+            _CACHE["spacy"] = None
+            return None
+
+
+def ensure_nltk_ready() -> bool:
+    """Ensure required NLTK data packages are available locally."""
+    if _CACHE.get("nltk_ready") is not None:
+        return _CACHE["nltk_ready"]
+    with _LOCK:
+        if _CACHE.get("nltk_ready") is not None:
+            return _CACHE["nltk_ready"]
+        try:
+            import nltk
+            resources = [
+                ("tokenizers/punkt_tab", "punkt_tab"),
+                ("corpora/stopwords", "stopwords"),
+                ("sentiment/vader_lexicon", "vader_lexicon"),
+            ]
+            for path, pkg in resources:
+                try:
+                    nltk.data.find(path)
+                except LookupError:
+                    try:
+                        nltk.download(pkg, quiet=True)
+                    except Exception as dl_exc:
+                        logger.warning(f"Could not download NLTK package '{pkg}': {dl_exc}")
+            _CACHE["nltk_ready"] = True
+            return True
+        except Exception as exc:
+            logger.warning(f"NLTK initialization failed: {exc}")
+            _CACHE["nltk_ready"] = False
+            return False
+
+
+def get_sklearn_models() -> Optional[Dict[str, Any]]:
+    """
+    Train and cache scikit-learn classification models:
+    - Uses dense SentenceTransformer embeddings + LogisticRegression when available
+      for far stronger generalization on unseen/paraphrased real-world startup text.
+    - Automatically falls back to TF-IDF + LogisticRegression if embeddings are unavailable.
+    """
+    if "sklearn" in _CACHE:
+        return _CACHE["sklearn"]
+    with _LOCK:
+        if "sklearn" in _CACHE:
+            return _CACHE["sklearn"]
+        try:
+            from sklearn.feature_extraction.text import TfidfVectorizer
+            from sklearn.linear_model import LogisticRegression
+            from sklearn.pipeline import Pipeline
+
+            cat_texts = [t for t, _ in CATEGORY_TRAINING_DATA]
+            cat_labels = [y for _, y in CATEGORY_TRAINING_DATA]
+
+            int_texts = [t for t, _ in INTENT_TRAINING_DATA]
+            int_labels = [y for _, y in INTENT_TRAINING_DATA]
+
+            q_texts = [t for t, _ in QUALITY_TRAINING_DATA]
+            q_labels = [y for _, y in QUALITY_TRAINING_DATA]
+
+            st_bundle = get_sentence_transformer()
+            if st_bundle is not None:
+                model = st_bundle["model"]
+
+                cat_X = model.encode(cat_texts, normalize_embeddings=True)
+                category_clf = LogisticRegression(max_iter=1000, C=5.0)
+                category_clf.fit(cat_X, cat_labels)
+
+                int_X = model.encode(int_texts, normalize_embeddings=True)
+                intent_clf = LogisticRegression(max_iter=1000, C=5.0)
+                intent_clf.fit(int_X, int_labels)
+
+                q_X = model.encode(q_texts, normalize_embeddings=True)
+                quality_clf = LogisticRegression(max_iter=1000, C=4.0)
+                quality_clf.fit(q_X, q_labels)
+
+                bundle = {
+                    "feature_mode": "sentence_embeddings",
+                    "category_clf": category_clf,
+                    "intent_clf": intent_clf,
+                    "quality_clf": quality_clf,
+                }
+            else:
+                category_clf = Pipeline([
+                    ("tfidf", TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True, stop_words="english")),
+                    ("clf", LogisticRegression(max_iter=1000, C=3.0)),
+                ])
+                category_clf.fit(cat_texts, cat_labels)
+
+                intent_clf = Pipeline([
+                    ("tfidf", TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True, stop_words="english")),
+                    ("clf", LogisticRegression(max_iter=1000, C=3.0)),
+                ])
+                intent_clf.fit(int_texts, int_labels)
+
+                quality_clf = Pipeline([
+                    ("tfidf", TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True)),
+                    ("clf", LogisticRegression(max_iter=1000, C=2.5)),
+                ])
+                quality_clf.fit(q_texts, q_labels)
+
+                bundle = {
+                    "feature_mode": "tfidf",
+                    "category_clf": category_clf,
+                    "intent_clf": intent_clf,
+                    "quality_clf": quality_clf,
+                }
+
+            _CACHE["sklearn"] = bundle
+            return bundle
+        except Exception as exc:
+            logger.warning(f"scikit-learn models init failed: {exc}")
+            _CACHE["sklearn"] = None
+            return None
+
+
+def get_gensim_assets() -> Optional[Dict[str, Any]]:
+    """Build and cache Gensim Dictionary, TF-IDF, LSI, and Similarity index over startup archetypes."""
+    if "gensim" in _CACHE:
+        return _CACHE["gensim"]
+    with _LOCK:
+        if "gensim" in _CACHE:
+            return _CACHE["gensim"]
+        try:
+            from gensim import corpora, models, similarities
+            from gensim.utils import simple_preprocess
+            from gensim.parsing.preprocessing import STOPWORDS
+
+            corpus_tokens = []
+            for arch in STARTUP_ARCHETYPES:
+                doc_text = f"{arch['label']} {arch['description']} {' '.join(arch['segmentation'])}"
+                tokens = [t for t in simple_preprocess(doc_text, deacc=True) if t not in STOPWORDS and len(t) > 2]
+                corpus_tokens.append(tokens)
+
+            dictionary = corpora.Dictionary(corpus_tokens)
+            bow_corpus = [dictionary.doc2bow(tokens) for tokens in corpus_tokens]
+            tfidf = models.TfidfModel(bow_corpus)
+            tfidf_corpus = tfidf[bow_corpus]
+
+            num_topics = min(6, len(STARTUP_ARCHETYPES))
+            lsi = models.LsiModel(tfidf_corpus, id2word=dictionary, num_topics=num_topics)
+            lsi_corpus = lsi[tfidf_corpus]
+            sim_index = similarities.MatrixSimilarity(lsi_corpus, num_features=num_topics)
+
+            assets = {
+                "dictionary": dictionary,
+                "tfidf": tfidf,
+                "lsi": lsi,
+                "sim_index": sim_index,
+                "bow_corpus": bow_corpus,
+                "corpus_tokens": corpus_tokens,
+            }
+            _CACHE["gensim"] = assets
+            return assets
+        except Exception as exc:
+            logger.warning(f"Gensim assets init failed: {exc}")
+            _CACHE["gensim"] = None
+            return None
+
+
+def get_sentence_transformer():
+    """Load SentenceTransformer ('all-MiniLM-L6-v2') and precompute archetype embeddings."""
+    if "st_bundle" in _CACHE:
+        return _CACHE["st_bundle"]
+    with _LOCK:
+        if "st_bundle" in _CACHE:
+            return _CACHE["st_bundle"]
+        try:
+            from sentence_transformers import SentenceTransformer
+
+            model = SentenceTransformer("all-MiniLM-L6-v2")
+            arch_texts = [
+                f"{arch['label']}: {arch['description']}" for arch in STARTUP_ARCHETYPES
+            ]
+            arch_embeddings = model.encode(arch_texts, normalize_embeddings=True)
+            bundle = {
+                "model": model,
+                "archetype_embeddings": arch_embeddings,
+            }
+            _CACHE["st_bundle"] = bundle
+            return bundle
+        except Exception as exc:
+            logger.warning(f"SentenceTransformer load failed: {exc}")
+            _CACHE["st_bundle"] = None
+            return None

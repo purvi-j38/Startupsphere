@@ -434,8 +434,35 @@ class PDFReportGenerator:
             pitch_section.append(Paragraph("9. Investor Directory & Pitching Guide", h1_style))
             pitch_section.append(Paragraph(_md_to_html(analysis.pitching_guide), body_style))
             pitch_section.append(Spacer(1, 10))
+
+        # Local NLP Pipeline Diagnostics
+        nlp_ins = getattr(analysis, 'nlp_insights', None) or {}
+        if nlp_ins:
+            pitch_section.append(Paragraph("10. Local NLP Diagnostics Summary", h1_style))
+            sb = nlp_ins.get('score_breakdown', {})
+            sk = nlp_ins.get('sklearn', {})
+            st = nlp_ins.get('sentence_transformers', {})
+            nk = nlp_ins.get('nltk', {})
+            yk = [k.get('keyword', '') for k in nlp_ins.get('yake', {}).get('keywords', [])[:6]]
+            diag_text = (
+                f"<b>Matched Archetype:</b> {nlp_ins.get('matched_archetype', {}).get('label', 'N/A')} | "
+                f"<b>Predicted Intent:</b> {sk.get('predicted_intent', 'N/A')} | "
+                f"<b>Quality Check:</b> {sk.get('quality_label', 'N/A')}<br/>"
+                f"<b>Score Breakdown:</b> Problem-Solution {sb.get('problem_solution_fit', 0)}/25, "
+                f"Audience {sb.get('audience_alignment', 0)}/20, "
+                f"Clarity/Quality {sb.get('clarity_quality', 0)}/20, "
+                f"Domain {sb.get('domain_fit', 0)}/20, "
+                f"Financial {sb.get('financial_feasibility', 0)}/15<br/>"
+                f"<b>Semantic Fit (Sentence Transformers):</b> Problem-Solution {round(st.get('problem_solution_sim', 0) * 100)}%, "
+                f"Audience-Solution {round(st.get('audience_solution_sim', 0) * 100)}%<br/>"
+                f"<b>NLTK Metrics:</b> {nk.get('word_count', 0)} words, Readability {nk.get('flesch_reading_ease', 0)}, "
+                f"Problem Urgency: {nk.get('problem_urgency_label', 'N/A')}<br/>"
+                f"<b>Top YAKE Keywords:</b> {', '.join(yk) or 'N/A'}"
+            )
+            pitch_section.append(Paragraph(diag_text, body_style))
+            pitch_section.append(Spacer(1, 10))
         
-        pitch_section.append(Paragraph("10. Strategic Advisory Summary", h1_style))
+        pitch_section.append(Paragraph("11. Strategic Advisory Summary", h1_style))
         summary_data = [[Paragraph(f"<b>AI Consultant advisory:</b><br/>" + _md_to_html(analysis.validation_summary), ParagraphStyle('SS_Summ', parent=body_style, fontName='Helvetica', fontSize=9.5, leading=14))]]
         summary_table = Table(summary_data, colWidths=[504])
         summary_table.setStyle(TableStyle([
