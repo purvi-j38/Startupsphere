@@ -47,7 +47,8 @@ def submit_idea(request):
                     growth_roadmap=analysis_data.get('growth_roadmap', []),
                     validation_summary=analysis_data.get('validation_summary', ''),
                     pitching_guide=analysis_data.get('pitching_guide', ''),
-                    modification_suggestions=analysis_data.get('modification_suggestions', '')
+                    modification_suggestions=analysis_data.get('modification_suggestions', ''),
+                    nlp_insights=analysis_data.get('nlp_insights', {}),
                 )
                 
                 messages.success(request, f"Analysis for target '{idea.name}' succeeded!")

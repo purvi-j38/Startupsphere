@@ -109,6 +109,11 @@
                             <i class="bi bi-megaphone me-1"></i> Pitch & Pivot
                         </button>
                     </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link rounded-pill fw-semibold px-4 py-2" id="nlp-tab" data-bs-toggle="tab" data-bs-target="#nlp-panel" type="button" role="tab" aria-controls="nlp-panel" aria-selected="false">
+                            <i class="bi bi-cpu me-1"></i> NLP Diagnostics
+                        </button>
+                    </li>
                 </ul>
             </div>
         </div>
@@ -411,6 +416,242 @@
                             </div>
                         </div>
                     </div>
+                </div>
+
+                <!-- 8. NLP Diagnostics Panel -->
+                <div class="tab-pane fade" id="nlp-panel" role="tabpanel" aria-labelledby="nlp-tab">
+                    {% if nlp_insights %}
+                    <div class="row g-4">
+                        <!-- Library Status & Score Breakdown -->
+                        <div class="col-12">
+                            <div class="glass-card p-4">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                                    <div>
+                                        <h3 class="h5 text-white mb-1"><i class="bi bi-diagram-3 me-2 text-indigo" style="color:#818cf8;"></i>Active NLP Pipeline Libraries</h3>
+                                        <div class="small text-secondary">
+                                            Execution Mode:
+                                            <span class="badge {% if nlp_insights.execution_mode == 'hybrid_nlp_plus_gemini' %}bg-primary{% else %}bg-secondary{% endif %} ms-1">
+                                                {{ nlp_insights.execution_mode|default:"local_nlp_only" }}
+                                            </span>
+                                            {% if nlp_insights.gemini_model %}
+                                                <span class="ms-2">Enrichment: <strong class="text-white">{{ nlp_insights.gemini_model }}</strong></span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        {% for lib, active in nlp_insights.libraries_active.items %}
+                                            <span class="badge {% if active %}bg-success{% else %}bg-secondary{% endif %} rounded-pill px-3 py-2 text-uppercase" style="font-size:0.7rem;">
+                                                {{ lib }} {% if active %}✓{% else %}fallback{% endif %}
+                                            </span>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                {% if nlp_insights.score_breakdown %}
+                                <div class="row g-3 mt-1">
+                                    <div class="col-md col-6">
+                                        <div class="p-3 rounded text-center" style="background: rgba(99,102,241,0.08);">
+                                            <div class="small text-secondary">Problem-Solution</div>
+                                            <div class="h5 text-white mb-0">{{ nlp_insights.score_breakdown.problem_solution_fit }} / 25</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md col-6">
+                                        <div class="p-3 rounded text-center" style="background: rgba(99,102,241,0.08);">
+                                            <div class="small text-secondary">Audience Fit</div>
+                                            <div class="h5 text-white mb-0">{{ nlp_insights.score_breakdown.audience_alignment }} / 20</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md col-6">
+                                        <div class="p-3 rounded text-center" style="background: rgba(99,102,241,0.08);">
+                                            <div class="small text-secondary">Clarity & Quality</div>
+                                            <div class="h5 text-white mb-0">{{ nlp_insights.score_breakdown.clarity_quality }} / 20</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md col-6">
+                                        <div class="p-3 rounded text-center" style="background: rgba(99,102,241,0.08);">
+                                            <div class="small text-secondary">Domain Fit</div>
+                                            <div class="h5 text-white mb-0">{{ nlp_insights.score_breakdown.domain_fit }} / 20</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md col-12">
+                                        <div class="p-3 rounded text-center" style="background: rgba(99,102,241,0.08);">
+                                            <div class="small text-secondary">Financial Feasibility</div>
+                                            <div class="h5 text-white mb-0">{{ nlp_insights.score_breakdown.financial_feasibility }} / 15</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- spaCy -->
+                        <div class="col-lg-6">
+                            <div class="glass-card p-4 h-100">
+                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-tags me-2 text-indigo" style="color:#818cf8;"></i>spaCy (NER, POS, Lemmas, Parsing)</h3>
+                                <div class="mb-3">
+                                    <div class="small text-secondary fw-semibold mb-1">Named Entities (NER):</div>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        {% for ent in nlp_insights.spacy.entities %}
+                                            <span class="badge bg-dark border border-secondary text-white">{{ ent.text }} <span class="text-info">({{ ent.label }})</span></span>
+                                        {% empty %}
+                                            <span class="text-secondary small">No named entities detected.</span>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <div class="small text-secondary fw-semibold mb-1">Top Lemmatized Concepts:</div>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        {% for lem in nlp_insights.spacy.top_lemmas %}
+                                            <span class="badge bg-indigo-subtle text-white" style="background: rgba(99,102,241,0.2);">{{ lem }}</span>
+                                        {% empty %}
+                                            <span class="text-secondary small">None</span>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="small text-secondary fw-semibold mb-1">POS Distribution:</div>
+                                    <div class="d-flex flex-wrap gap-2 small text-secondary">
+                                        {% for pos, cnt in nlp_insights.spacy.pos_distribution.items %}
+                                            <span><strong class="text-white">{{ pos }}</strong>: {{ cnt }}</span>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- NLTK -->
+                        <div class="col-lg-6">
+                            <div class="glass-card p-4 h-100">
+                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-chat-square-text me-2 text-indigo" style="color:#818cf8;"></i>NLTK (Sentiment, Stemming, Readability)</h3>
+                                <div class="row g-2 mb-3 small">
+                                    <div class="col-4">
+                                        <div class="text-secondary">Words</div>
+                                        <div class="text-white fw-semibold">{{ nlp_insights.nltk.word_count }}</div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="text-secondary">Lexical Diversity</div>
+                                        <div class="text-white fw-semibold">{{ nlp_insights.nltk.lexical_diversity }}</div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="text-secondary">Flesch Ease</div>
+                                        <div class="text-white fw-semibold">{{ nlp_insights.nltk.flesch_reading_ease }}</div>
+                                    </div>
+                                </div>
+                                <div class="mb-3 small">
+                                    <div class="text-secondary fw-semibold mb-1">Problem Urgency (VADER):</div>
+                                    <span class="text-white">{{ nlp_insights.nltk.problem_urgency_label }}</span>
+                                    <span class="text-secondary"> (compound: {{ nlp_insights.nltk.problem_sentiment.compound }})</span>
+                                </div>
+                                <div>
+                                    <div class="small text-secondary fw-semibold mb-1">Top Porter Stems:</div>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        {% for s in nlp_insights.nltk.top_stems %}
+                                            <span class="badge bg-dark text-white border border-secondary">{{ s.stem }} ({{ s.count }})</span>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- scikit-learn -->
+                        <div class="col-lg-6">
+                            <div class="glass-card p-4 h-100">
+                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-funnel me-2 text-indigo" style="color:#818cf8;"></i>scikit-learn (Category, Intent, Spam Check)</h3>
+                                <div class="small text-secondary mb-2">
+                                    <strong class="text-white">Predicted Category:</strong> {{ nlp_insights.sklearn.predicted_category|upper }}
+                                    ({% widthratio nlp_insights.sklearn.category_confidence 1 100 %}%)
+                                </div>
+                                <div class="small text-secondary mb-2">
+                                    <strong class="text-white">Predicted Intent:</strong> {{ nlp_insights.sklearn.predicted_intent }}
+                                    ({% widthratio nlp_insights.sklearn.intent_confidence 1 100 %}%)
+                                </div>
+                                <div class="small text-secondary mb-3">
+                                    <strong class="text-white">Quality / Spam Filter:</strong>
+                                    <span class="badge {% if nlp_insights.sklearn.quality_label == 'valid' %}bg-success{% else %}bg-danger{% endif %}">
+                                        {{ nlp_insights.sklearn.quality_label }}
+                                    </span>
+                                    (valid probability: {% widthratio nlp_insights.sklearn.valid_probability 1 100 %}%)
+                                </div>
+                                <div class="small text-secondary fw-semibold mb-1">Top Category Probabilities:</div>
+                                {% for c in nlp_insights.sklearn.top_categories %}
+                                    <div class="d-flex justify-content-between small text-secondary mb-1">
+                                        <span>{{ c.category|upper }}</span>
+                                        <span class="text-white">{% widthratio c.probability 1 100 %}%</span>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Gensim -->
+                        <div class="col-lg-6">
+                            <div class="glass-card p-4 h-100">
+                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-layers me-2 text-indigo" style="color:#818cf8;"></i>Gensim (LDA Topics & LSI Similarity)</h3>
+                                <div class="mb-3">
+                                    <div class="small text-secondary fw-semibold mb-1">Extracted Latent Topics (LDA):</div>
+                                    <ul class="small text-secondary ps-3 mb-0">
+                                        {% for t in nlp_insights.gensim.topics %}
+                                            <li class="mb-1"><strong class="text-white">Topic {{ t.topic_id }}:</strong> {{ t.label }} ({{ t.weight }})</li>
+                                        {% empty %}
+                                            <li>No topics extracted.</li>
+                                        {% endfor %}
+                                    </ul>
+                                </div>
+                                <div>
+                                    <div class="small text-secondary fw-semibold mb-1">Closest Startup Archetypes (LSI Cosine):</div>
+                                    {% for m in nlp_insights.gensim.similar_archetypes %}
+                                        <div class="d-flex justify-content-between small text-secondary mb-1">
+                                            <span>{{ m.label }}</span>
+                                            <span class="text-white">{% widthratio m.similarity 1 100 %}%</span>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- YAKE -->
+                        <div class="col-lg-6">
+                            <div class="glass-card p-4 h-100">
+                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-key me-2 text-indigo" style="color:#818cf8;"></i>YAKE (Automatic Keyword Extraction)</h3>
+                                <div class="d-flex flex-wrap gap-2">
+                                    {% for kw in nlp_insights.yake.keywords %}
+                                        <span class="badge bg-dark border border-primary text-white px-2 py-2" style="font-size:0.78rem;">
+                                            {{ kw.keyword }} <span class="text-secondary">({{ kw.score }})</span>
+                                        </span>
+                                    {% empty %}
+                                        <span class="text-secondary small">No keywords extracted.</span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Sentence Transformers -->
+                        <div class="col-lg-6">
+                            <div class="glass-card p-4 h-100">
+                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-vector-pen me-2 text-indigo" style="color:#818cf8;"></i>Sentence Transformers (Semantic Matching)</h3>
+                                <div class="small text-secondary mb-2">
+                                    <strong class="text-white">Problem ↔ Solution Similarity:</strong>
+                                    {% widthratio nlp_insights.sentence_transformers.problem_solution_sim 1 100 %}%
+                                    ({{ nlp_insights.sentence_transformers.problem_solution_label }})
+                                </div>
+                                <div class="small text-secondary mb-3">
+                                    <strong class="text-white">Audience ↔ Solution Similarity:</strong>
+                                    {% widthratio nlp_insights.sentence_transformers.audience_solution_sim 1 100 %}%
+                                    ({{ nlp_insights.sentence_transformers.audience_solution_label }})
+                                </div>
+                                <div class="small text-secondary fw-semibold mb-1">Nearest Archetypes (MiniLM Embeddings):</div>
+                                {% for a in nlp_insights.sentence_transformers.top_archetypes %}
+                                    <div class="d-flex justify-content-between small text-secondary mb-1">
+                                        <span>{{ a.label }}</span>
+                                        <span class="text-white">{% widthratio a.similarity 1 100 %}%</span>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="glass-card p-4 text-center text-secondary">
+                        This report was generated before the local NLP pipeline was integrated. Submit a new idea to inspect spaCy, NLTK, scikit-learn, Gensim, YAKE, and Sentence Transformers diagnostics.
+                    </div>
+                    {% endif %}
                 </div>
 
             </div>
