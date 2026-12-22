@@ -1,662 +1,519 @@
 {% extends 'base.html' %}
 
-{% block title %}Report Metrics: {{ idea.name }} - StartupSphere AI{% endblock %}
+{% block title %}{{ idea.name }} — Venture Intelligence Dossier{% endblock %}
 
 {% block content %}
-<!-- Main Report View Grid -->
-<div class="container py-4">
-    <div class="row g-4 animated-up">
-        
-        <!-- Header Metadata Box -->
-        <div class="col-12">
-            <div class="glass-card p-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-4">
-                <div class="d-flex align-items-center gap-3">
-                    <div class="p-3 bg-indigo-subtle rounded-circle" style="background: rgba(99, 102, 241, 0.1);">
-                        <i class="bi bi-award fs-2 text-indigo" style="color: #818cf8;"></i>
-                    </div>
-                    <div>
-                        <span class="badge badge-glass-indigo text-uppercase mb-1">{{ idea.industry }}</span>
-                        <h1 class="h2 text-white mb-1">{{ idea.name }}</h1>
-                        <p class="text-secondary small mb-0"><i class="bi bi-calendar-check me-1"></i>Report Compiled on: {{ analysis.created_at|date:"M d, Y" }}</p>
-                    </div>
+<section class="inner-scene">
+<div class="container">
+    <!-- Executive Cover Card -->
+    <section class="arch-panel arch-panel-glow p-4 p-lg-5 mb-4 enter-3d" style="background:radial-gradient(60% 90% at 94% 12%, rgba(54,102,232,0.24) 0%, transparent 62%), linear-gradient(160deg, #0d1322 0%, #070a13 100%);">
+        <div class="row g-4 align-items-center justify-content-between">
+            <div class="col-lg-8">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                    <span class="tag-lime">{{ idea.industry }}</span>
+                    <span class="tag-outline">{{ idea.target_country }}</span>
+                    <span class="tag-outline">{{ analysis.created_at|date:"M d, Y" }}</span>
                 </div>
 
+                <h1 class="display-5 font-heading mb-3" style="line-height:1.05;">{{ idea.name }}</h1>
+                <p class="text-secondary mb-4" style="max-width:680px;line-height:1.68;">
+                    {{ analysis.elevator_pitch }}
+                </p>
+
                 <div class="d-flex flex-wrap gap-2">
-                    <!-- Bookmark Action -->
+                    <a href="{% url 'reports:download_pdf' analysis_id=analysis.id %}" class="btn-lime py-2 px-4">
+                        <i class="bi bi-file-earmark-pdf"></i> Export Executive PDF
+                    </a>
                     <form action="{% url 'reports:toggle_saved' analysis_id=analysis.id %}" method="post" class="m-0">
                         {% csrf_token %}
-                        <button type="submit" class="btn btn-glass-secondary">
+                        <button type="submit" class="btn-outline-arch py-2 px-4">
                             {% if is_saved %}
-                                <i class="bi bi-bookmark-fill text-warning me-1"></i> Bookmarked
+                                <i class="bi bi-bookmark-fill text-lime"></i> Bookmarked
                             {% else %}
-                                <i class="bi bi-bookmark me-1"></i> Bookmark
+                                <i class="bi bi-bookmark"></i> Bookmark
                             {% endif %}
                         </button>
                     </form>
-                    <!-- PDF Generation Link -->
-                    <a href="{% url 'reports:download_pdf' analysis_id=analysis.id %}" class="btn btn-indigo-gradient d-flex align-items-center gap-2">
-                        <i class="bi bi-file-earmark-pdf"></i> Export Executive PDF
+                    <a href="{% url 'startup:list' %}" class="btn-outline-arch py-2 px-3">
+                        <i class="bi bi-arrow-left"></i> Archive
                     </a>
                 </div>
             </div>
-        </div>
 
-        <!-- Custom Page Styles for Tabs -->
-        {% block extra_head %}
-        <style>
-            .nav-pills .nav-link {
-                color: var(--text-secondary);
-                transition: all 0.2s ease;
-                border: 1px solid transparent;
-                background: transparent;
-                white-space: nowrap;
-            }
-            .nav-pills .nav-link:hover {
-                color: var(--text-primary);
-                background: rgba(255, 255, 255, 0.05);
-            }
-            .nav-pills .nav-link.active {
-                background: var(--primary) !important;
-                color: #fff !important;
-                box-shadow: 0 4px 12px rgba(99, 102, 241, 0.25);
-            }
-            [data-theme="light"] .nav-pills .nav-link:hover {
-                background: rgba(0, 0, 0, 0.05);
-            }
-            .section-card-title {
-                border-bottom: 2px solid rgba(99, 102, 241, 0.15);
-                padding-bottom: 0.5rem;
-            }
-        </style>
-        {% endblock %}
-
-        <!-- Tab Selection Menu -->
-        <div class="col-12 mt-4">
-            <div class="glass-card p-2 rounded-pill overflow-x-auto">
-                <ul class="nav nav-pills gap-2 flex-nowrap flex-md-wrap justify-content-start justify-content-md-center border-0" id="advisoryTabs" role="tablist">
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link active rounded-pill fw-semibold px-4 py-2" id="summary-tab" data-bs-toggle="tab" data-bs-target="#summary-panel" type="button" role="tab" aria-controls="summary-panel" aria-selected="true">
-                            <i class="bi bi-file-earmark-bar-graph me-1"></i> Summary & Verdict
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link rounded-pill fw-semibold px-4 py-2" id="problem-tab" data-bs-toggle="tab" data-bs-target="#problem-panel" type="button" role="tab" aria-controls="problem-panel" aria-selected="false">
-                            <i class="bi bi-puzzle me-1"></i> Problem & Customer Fit
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link rounded-pill fw-semibold px-4 py-2" id="market-tab" data-bs-toggle="tab" data-bs-target="#market-panel" type="button" role="tab" aria-controls="market-panel" aria-selected="false">
-                            <i class="bi bi-globe me-1"></i> Market & SWOT
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link rounded-pill fw-semibold px-4 py-2" id="financial-tab" data-bs-toggle="tab" data-bs-target="#financial-panel" type="button" role="tab" aria-controls="financial-panel" aria-selected="false">
-                            <i class="bi bi-cash-coin me-1"></i> Business & Financials
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link rounded-pill fw-semibold px-4 py-2" id="roadmap-tab" data-bs-toggle="tab" data-bs-target="#roadmap-panel" type="button" role="tab" aria-controls="roadmap-panel" aria-selected="false">
-                            <i class="bi bi-signpost-split me-1"></i> MVP & Roadmap
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link rounded-pill fw-semibold px-4 py-2" id="risks-tab" data-bs-toggle="tab" data-bs-target="#risks-panel" type="button" role="tab" aria-controls="risks-panel" aria-selected="false">
-                            <i class="bi bi-shield-exclamation me-1"></i> Risks & Tech
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link rounded-pill fw-semibold px-4 py-2" id="pitch-tab" data-bs-toggle="tab" data-bs-target="#pitch-panel" type="button" role="tab" aria-controls="pitch-panel" aria-selected="false">
-                            <i class="bi bi-megaphone me-1"></i> Pitch & Pivot
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link rounded-pill fw-semibold px-4 py-2" id="nlp-tab" data-bs-toggle="tab" data-bs-target="#nlp-panel" type="button" role="tab" aria-controls="nlp-panel" aria-selected="false">
-                            <i class="bi bi-cpu me-1"></i> NLP Diagnostics
-                        </button>
-                    </li>
-                </ul>
+            <!-- Vector Viability Score Ring -->
+            <div class="col-lg-4 text-center text-lg-end">
+                <div class="d-inline-flex flex-column align-items-center p-4 matte-sub" style="min-width:200px;">
+                    <div class="mono-label mb-2">Viability Index</div>
+                    <div class="svg-ring-wrap score-halo" style="width:146px;height:146px;">
+                        <svg viewBox="0 0 120 120">
+                            <circle class="svg-ring-track" cx="60" cy="60" r="52"></circle>
+                            <circle
+                                id="reportScoreRing"
+                                class="svg-ring-progress"
+                                cx="60" cy="60" r="52"
+                                data-score="{{ analysis.score }}"
+                                stroke="{% if analysis.score >= 80 %}#6894FF{% elif analysis.score >= 70 %}#FBBF24{% else %}#FB7185{% endif %}"
+                                stroke-dasharray="326.7"
+                                stroke-dashoffset="326.7"
+                            ></circle>
+                        </svg>
+                        <div class="svg-ring-center">
+                            <div class="display-5 fw-bold font-heading {% if analysis.score >= 80 %}text-lime{% elif analysis.score >= 70 %}text-orange{% else %}text-danger{% endif %}">
+                                {{ analysis.score }}
+                            </div>
+                            <div class="mono-label" style="font-size:0.62rem;">
+                                {% if analysis.score >= 80 %}VIABLE{% elif analysis.score >= 70 %}MODERATE{% else %}HIGH RISK{% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 
-        <!-- Tab Content Layout -->
-        <div class="col-12 mt-4">
-            <div class="tab-content" id="advisoryTabsContent">
-                
-                <!-- 1. Summary & Verdict Panel -->
-                <div class="tab-pane fade show active" id="summary-panel" role="tabpanel" aria-labelledby="summary-tab">
-                    <div class="row g-4">
-                        <div class="col-lg-8">
-                            <div class="glass-card p-4 h-100">
-                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-award-fill me-2 text-indigo" style="color: #818cf8;"></i>Executive Advisory & Recommendation</h3>
-                                <div class="text-secondary mb-0 leading-relaxed">
-                                    {{ analysis.validation_summary|linebreaksbr }}
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-lg-4">
-                            <div class="glass-card p-4 text-center mb-4">
-                                <h3 class="h5 text-white mb-3">Viability Score</h3>
-                                <div class="d-flex justify-content-center mb-3">
-                                    {% if analysis.score >= 80 %}
-                                        <div class="score-gauge" style="--score-val: {{ analysis.score }}; --score-glow: rgba(16, 185, 129, 0.4); --score-color: var(--accent);">
-                                            <div class="score-content">
-                                                <div class="score-num text-gradient-indigo">{{ analysis.score }}</div>
-                                                <div class="small text-secondary fw-semibold">Viable</div>
-                                            </div>
-                                        </div>
-                                    {% elif analysis.score >= 70 %}
-                                        <div class="score-gauge" style="--score-val: {{ analysis.score }}; --score-glow: rgba(245, 158, 11, 0.4); --score-color: var(--warning);">
-                                            <div class="score-content">
-                                                <div class="score-num" style="color:var(--warning);">{{ analysis.score }}</div>
-                                                <div class="small text-secondary fw-semibold">Moderate</div>
-                                            </div>
-                                        </div>
-                                    {% else %}
-                                        <div class="score-gauge" style="--score-val: {{ analysis.score }}; --score-glow: rgba(239, 68, 68, 0.4); --score-color: var(--danger);">
-                                            <div class="score-content">
-                                                <div class="score-num" style="color:var(--danger);">{{ analysis.score }}</div>
-                                                <div class="small text-secondary fw-semibold">High Risk</div>
-                                            </div>
-                                        </div>
-                                    {% endif %}
-                                </div>
-                            </div>
-                            <div class="glass-card p-4">
-                                <h3 class="h5 text-white mb-3"><i class="bi bi-chat-quote me-2 text-indigo" style="color: #818cf8;"></i>Elevator Pitch Moat</h3>
-                                <p class="blockquote p-3 rounded bg-darker border-start border-primary border-4 text-white small" style="font-style:italic;">
-                                    "{{ analysis.elevator_pitch }}"
-                                </p>
-                            </div>
+        <div class="row g-3 mt-4 pt-4 border-top" style="border-color:var(--border-hairline) !important;">
+            <div class="col-6 col-md-3">
+                <div class="mono-label mb-1">Operational Budget</div>
+                <div class="h5 font-heading mb-0">${{ idea.estimated_budget|floatformat:0 }}</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="mono-label mb-1">Funding Target</div>
+                <div class="h5 font-heading mb-0">${{ idea.funding_requirement|floatformat:0 }}</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="mono-label mb-1">TAM Ceiling</div>
+                <div class="h5 font-heading mb-0 text-truncate">{{ analysis.market_potential.tam|default:"N/A" }}</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="mono-label mb-1">Market Growth</div>
+                <div class="h5 font-heading text-lime mb-0 text-truncate">{{ analysis.market_potential.growth_rate|default:"N/A" }}</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Sticky Chapter Rail -->
+    <div class="mb-4" style="position:sticky;top:84px;z-index:30;">
+        <ul class="nav chapter-rail" id="advisoryTabs" role="tablist">
+            <li class="nav-item" role="presentation"><button class="nav-link active" id="summary-tab" data-bs-toggle="tab" data-bs-target="#summary-panel" type="button" role="tab">01 Verdict</button></li>
+            <li class="nav-item" role="presentation"><button class="nav-link" id="problem-tab" data-bs-toggle="tab" data-bs-target="#problem-panel" type="button" role="tab">02 Problem &amp; Fit</button></li>
+            <li class="nav-item" role="presentation"><button class="nav-link" id="market-tab" data-bs-toggle="tab" data-bs-target="#market-panel" type="button" role="tab">03 Market &amp; SWOT</button></li>
+            <li class="nav-item" role="presentation"><button class="nav-link" id="financial-tab" data-bs-toggle="tab" data-bs-target="#financial-panel" type="button" role="tab">04 Financials</button></li>
+            <li class="nav-item" role="presentation"><button class="nav-link" id="roadmap-tab" data-bs-toggle="tab" data-bs-target="#roadmap-panel" type="button" role="tab">05 Roadmap</button></li>
+            <li class="nav-item" role="presentation"><button class="nav-link" id="risks-tab" data-bs-toggle="tab" data-bs-target="#risks-panel" type="button" role="tab">06 Risks &amp; Tech</button></li>
+            <li class="nav-item" role="presentation"><button class="nav-link" id="pitch-tab" data-bs-toggle="tab" data-bs-target="#pitch-panel" type="button" role="tab">07 Pitch &amp; Pivot</button></li>
+            <li class="nav-item" role="presentation"><button class="nav-link" id="nlp-tab" data-bs-toggle="tab" data-bs-target="#nlp-panel" type="button" role="tab">08 NLP Engine</button></li>
+        </ul>
+    </div>
+
+    <div class="tab-content" id="advisoryTabsContent">
+        <!-- 01 VERDICT -->
+        <div class="tab-pane fade show active" id="summary-panel" role="tabpanel">
+            <div class="row g-4">
+                <div class="col-lg-8">
+                    <div class="matte-card p-4 p-lg-5 h-100 tilt-3d">
+                        <div class="mono-label text-lime mb-2">Chapter 01 · Advisory Verdict</div>
+                        <h2 class="h4 font-heading mb-4">Executive Summary &amp; Recommendation</h2>
+                        <div class="rich-prose" data-md="true">{{ analysis.validation_summary|linebreaksbr }}</div>
+                    </div>
+                </div>
+                <div class="col-lg-4 d-flex flex-column gap-4">
+                    <div class="matte-card p-4">
+                        <div class="mono-label mb-3">Elevator Pitch Moat</div>
+                        <blockquote class="mb-0 ps-3 border-start border-3" style="border-color:var(--accent) !important;font-size:1.08rem;line-height:1.55;font-style:italic;">
+                            "{{ analysis.elevator_pitch }}"
+                        </blockquote>
+                    </div>
+                    <div class="matte-card p-4">
+                        <div class="mono-label mb-3">Actions</div>
+                        <div class="d-grid gap-2">
+                            <a href="{% url 'reports:download_pdf' analysis_id=analysis.id %}" class="btn-lime py-2"><i class="bi bi-download"></i> Download Full PDF</a>
+                            <a href="{% url 'startup:submit' %}" class="btn-outline-arch py-2"><i class="bi bi-plus-circle"></i> Validate Another Idea</a>
                         </div>
                     </div>
                 </div>
+            </div>
+        </div>
 
-                <!-- 2. Problem & Customer Fit Panel -->
-                <div class="tab-pane fade" id="problem-panel" role="tabpanel" aria-labelledby="problem-tab">
-                    <div class="row g-4">
-                        <div class="col-md-6">
-                            <div class="glass-card p-4 h-100">
-                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-puzzle me-2 text-indigo" style="color:#818cf8;"></i>Problem-Solution Fit Analysis</h3>
-                                <p class="text-secondary small leading-relaxed">{{ analysis.problem_analysis|linebreaksbr }}</p>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="glass-card p-4 h-100">
-                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-people me-2 text-indigo" style="color:#818cf8;"></i>Customer Persona Analysis</h3>
-                                <p class="text-secondary small leading-relaxed">{{ analysis.audience_analysis|linebreaksbr }}</p>
-                            </div>
-                        </div>
+        <!-- 02 PROBLEM & FIT -->
+        <div class="tab-pane fade" id="problem-panel" role="tabpanel">
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="matte-card p-4 p-lg-5 h-100 tilt-3d">
+                        <div class="mono-label text-lime mb-2">Chapter 02A · Friction</div>
+                        <h2 class="h4 font-heading mb-4">Problem-Solution Fit Analysis</h2>
+                        <div class="rich-prose" data-md="true">{{ analysis.problem_analysis|linebreaksbr }}</div>
                     </div>
                 </div>
-
-                <!-- 3. Market & SWOT Panel -->
-                <div class="tab-pane fade" id="market-panel" role="tabpanel" aria-labelledby="market-tab">
-                    <div class="row g-4">
-                        <div class="col-lg-8">
-                            <div class="glass-card p-4 mb-4">
-                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-graph-up me-2 text-indigo" style="color:#818cf8;"></i>Market Opportunity & Trends</h3>
-                                <p class="text-secondary small leading-relaxed">{{ analysis.market_potential.narrative|linebreaksbr }}</p>
-                            </div>
-                            
-                            <!-- SWOT Matrix -->
-                            <div class="glass-card p-4 mb-4">
-                                <h3 class="h5 text-white mb-4"><i class="bi bi-grid-3x3-gap me-2 text-indigo" style="color:#818cf8;"></i>Strategic SWOT Analysis</h3>
-                                <div class="row g-3">
-                                    <div class="col-md-6">
-                                        <div class="p-3 rounded h-100" style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.2);">
-                                            <h4 class="h6 fw-bold text-success mb-2"><i class="bi bi-plus-circle me-1"></i> Strengths</h4>
-                                            <ul class="text-secondary small ps-3 mb-0">
-                                                {% for item in analysis.swot_analysis.strengths %}
-                                                    <li class="mb-1">{{ item }}</li>
-                                                {% endfor %}
-                                            </ul>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <div class="p-3 rounded h-100" style="background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.2);">
-                                            <h4 class="h6 fw-bold text-danger mb-2"><i class="bi bi-dash-circle me-1"></i> Weaknesses</h4>
-                                            <ul class="text-secondary small ps-3 mb-0">
-                                                {% for item in analysis.swot_analysis.weaknesses %}
-                                                    <li class="mb-1">{{ item }}</li>
-                                                {% endfor %}
-                                            </ul>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <div class="p-3 rounded h-100" style="background: rgba(14, 165, 233, 0.08); border: 1px solid rgba(14, 165, 233, 0.2);">
-                                            <h4 class="h6 fw-bold text-info mb-2"><i class="bi bi-arrow-up-right-circle me-1"></i> Opportunities</h4>
-                                            <ul class="text-secondary small ps-3 mb-0">
-                                                {% for item in analysis.swot_analysis.opportunities %}
-                                                    <li class="mb-1">{{ item }}</li>
-                                                {% endfor %}
-                                            </ul>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <div class="p-3 rounded h-100" style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.2);">
-                                            <h4 class="h6 fw-bold text-warning mb-2"><i class="bi bi-slash-circle me-1"></i> Threats</h4>
-                                            <ul class="text-secondary small ps-3 mb-0">
-                                                {% for item in analysis.swot_analysis.threats %}
-                                                    <li class="mb-1">{{ item }}</li>
-                                                {% endfor %}
-                                            </ul>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Competitors -->
-                            <div class="glass-card p-4">
-                                <h3 class="h5 text-white mb-3"><i class="bi bi-person-exclamation me-2 text-indigo" style="color:#818cf8;"></i>Competitor Landscapes</h3>
-                                <div class="table-responsive">
-                                    <table class="table table-dark table-striped table-hover mb-0" style="--bs-table-bg: transparent; background: transparent; border-color: rgba(255,255,255,0.06);">
-                                        <thead>
-                                            <tr class="text-white border-bottom" style="border-color: rgba(255,255,255,0.1) !important;">
-                                                <th>Competitor Name</th>
-                                                <th>Core Weakness</th>
-                                                <th>Our Unique Differentiation</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody class="text-secondary small">
-                                            {% for comp in analysis.competitor_analysis %}
-                                                <tr>
-                                                    <td class="fw-semibold text-white">{{ comp.name }}</td>
-                                                    <td>{{ comp.weakness }}</td>
-                                                    <td>{{ comp.differentiation }}</td>
-                                                </tr>
-                                            {% empty %}
-                                                <tr>
-                                                    <td colspan="3" class="text-center">No competitors registered.</td>
-                                                </tr>
-                                            {% endfor %}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Right Sizing Sidebar -->
-                        <div class="col-lg-4">
-                            <div class="glass-card p-4">
-                                <h3 class="h5 text-white mb-3"><i class="bi bi-bar-chart-steps me-2 text-indigo" style="color:#818cf8;"></i>Market Valuation (TAM/SAM/SOM)</h3>
-                                <div class="row g-3">
-                                    <div class="col-12 py-2 border-bottom" style="border-color: rgba(255,255,255,0.05) !important;">
-                                        <div class="small text-secondary fw-semibold">TAM (Total Addressable Market)</div>
-                                        <div class="h5 text-white font-heading mb-0">{{ analysis.market_potential.tam }}</div>
-                                    </div>
-                                    <div class="col-12 py-2 border-bottom" style="border-color: rgba(255,255,255,0.05) !important;">
-                                        <div class="small text-secondary fw-semibold">SAM (Serviceable Addressable Market)</div>
-                                        <div class="h5 text-white font-heading mb-0">{{ analysis.market_potential.sam }}</div>
-                                    </div>
-                                    <div class="col-12 py-2 border-bottom" style="border-color: rgba(255,255,255,0.05) !important;">
-                                        <div class="small text-secondary fw-semibold">SOM (Serviceable Obtainable Market)</div>
-                                        <div class="h5 text-white font-heading mb-0">{{ analysis.market_potential.som }}</div>
-                                    </div>
-                                    <div class="col-12 py-2">
-                                        <div class="small text-secondary fw-semibold">Market CAGR Growth Rate</div>
-                                        <div class="h6 text-white font-heading mb-0" style="color:#818cf8;"><i class="bi bi-graph-up-arrow me-1"></i>{{ analysis.market_potential.growth_rate }}</div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                <div class="col-md-6">
+                    <div class="matte-card p-4 p-lg-5 h-100 tilt-3d">
+                        <div class="mono-label text-lime mb-2">Chapter 02B · Buyers</div>
+                        <h2 class="h4 font-heading mb-4">Customer Persona Analysis</h2>
+                        <div class="rich-prose" data-md="true">{{ analysis.audience_analysis|linebreaksbr }}</div>
                     </div>
                 </div>
+            </div>
+        </div>
 
-                <!-- 4. Business & Financials Panel -->
-                <div class="tab-pane fade" id="financial-panel" role="tabpanel" aria-labelledby="financial-tab">
-                    <div class="row g-4">
-                        <div class="col-lg-6">
-                            <div class="glass-card p-4 h-100">
-                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-card-checklist me-2 text-indigo" style="color:#818cf8;"></i>Business Model Canvas & Unit Economics</h3>
-                                <p class="text-secondary small leading-relaxed">{{ analysis.revenue_model|linebreaksbr }}</p>
-                            </div>
-                        </div>
-                        <div class="col-lg-6">
-                            <div class="glass-card p-4 h-100">
-                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-piggy-bank me-2 text-indigo" style="color:#818cf8;"></i>3-Year Projections & Fund Allocations</h3>
-                                <p class="text-secondary small leading-relaxed">{{ analysis.investment_requirement|linebreaksbr }}</p>
-                            </div>
-                        </div>
+        <!-- 03 MARKET & SWOT -->
+        <div class="tab-pane fade" id="market-panel" role="tabpanel">
+            <div class="row g-4">
+                <div class="col-lg-8 d-flex flex-column gap-4">
+                    <div class="matte-card p-4 p-lg-5">
+                        <div class="mono-label text-lime mb-2">Chapter 03A · Macro Trends</div>
+                        <h2 class="h4 font-heading mb-3">Market Opportunity &amp; Momentum</h2>
+                        <div class="rich-prose" data-md="true">{{ analysis.market_potential.narrative|linebreaksbr }}</div>
                     </div>
-                </div>
 
-                <!-- 5. MVP & Roadmap Panel -->
-                <div class="tab-pane fade" id="roadmap-panel" role="tabpanel" aria-labelledby="roadmap-tab">
-                    <div class="row g-4">
-                        <div class="col-lg-8">
-                            <div class="glass-card p-4 mb-4">
-                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-calendar-event me-2 text-indigo" style="color:#818cf8;"></i>12-Month Execution Roadmap</h3>
-                                <div class="accordion accordion-flush" id="roadmapAccordion" style="--bs-accordion-bg: transparent;">
-                                    {% for phase in analysis.growth_roadmap %}
-                                        <div class="accordion-item glass-card mb-2 border-0 overflow-hidden" style="background: rgba(15, 23, 42, 0.4);">
-                                            <h2 class="accordion-header" id="heading-{{ forloop.counter }}">
-                                                <button class="accordion-button {% if not forloop.first %}collapsed{% endif %} text-white font-heading fw-semibold" style="background:transparent; box-shadow:none;" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-{{ forloop.counter }}" aria-expanded="{% if forloop.first %}true{% else %}false{% endif %}" aria-controls="collapse-{{ forloop.counter }}">
-                                                    {{ phase.phase }}
-                                                </button>
-                                            </h2>
-                                            <div id="collapse-{{ forloop.counter }}" class="accordion-collapse collapse {% if forloop.first %}show{% endif %}" aria-labelledby="heading-{{ forloop.counter }}" data-bs-parent="#roadmapAccordion">
-                                                <div class="accordion-body text-secondary small pt-0">
-                                                    <ul class="ps-3 mb-0">
-                                                        {% for mil in phase.milestones %}
-                                                            <li class="mb-2">{{ mil }}</li>
-                                                        {% endfor %}
-                                                    </ul>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    {% endfor %}
-                                </div>
-                            </div>
-                            
-                            <div class="glass-card p-4">
-                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-signpost me-2 text-indigo" style="color:#818cf8;"></i>Go-To-Market (GTM) Strategy & KPIs</h3>
-                                <p class="text-secondary small leading-relaxed">{{ analysis.marketing_strategies|linebreaksbr }}</p>
-                            </div>
-                        </div>
-
-                        <div class="col-lg-4">
-                            <div class="glass-card p-4 h-100">
-                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-list-check me-2 text-indigo" style="color:#818cf8;"></i>MVP Blueprint Suggestions</h3>
-                                <p class="text-secondary small leading-relaxed">{{ analysis.mvp_suggestions|linebreaksbr }}</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 6. Risks & Tech Panel -->
-                <div class="tab-pane fade" id="risks-panel" role="tabpanel" aria-labelledby="risks-tab">
-                    <div class="row g-4">
-                        <div class="col-lg-8">
-                            <div class="glass-card p-4 h-100">
-                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-shield-exclamation me-2 text-indigo" style="color:#818cf8;"></i>Risk Assessment & Regulatory Compliance</h3>
-                                <p class="text-secondary small leading-relaxed">{{ analysis.risks_challenges|linebreaksbr }}</p>
-                            </div>
-                        </div>
-                        <div class="col-lg-4">
-                            <div class="glass-card p-4 h-100">
-                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-cpu me-2 text-indigo" style="color:#818cf8;"></i>Tech Architecture stack</h3>
-                                <div class="small text-secondary">
-                                    {% for cat, techs in tech_stack.items %}
-                                        <div class="mb-3">
-                                            <span class="text-white fw-semibold small text-uppercase" style="font-size:0.75rem;">{{ cat|capfirst }}:</span>
-                                            <div class="d-flex flex-wrap gap-1 mt-1">
-                                                {% for t in techs %}
-                                                    <span class="badge text-white rounded bg-dark border-0 px-2 py-1" style="background:#070a13 !important; font-size:0.74rem;">{{ t }}</span>
-                                                {% endfor %}
-                                            </div>
-                                        </div>
-                                    {% endfor %}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 7. Pitch & Pivot Panel -->
-                <div class="tab-pane fade" id="pitch-panel" role="tabpanel" aria-labelledby="pitch-tab">
-                    <div class="row g-4">
-                        <div class="col-lg-6">
-                            <div class="glass-card p-4 mb-4">
-                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-wallet2 me-2 text-indigo" style="color:#818cf8;"></i>Investor Directory & Pitching Strategy</h3>
-                                <p class="text-secondary small leading-relaxed">{{ analysis.pitching_guide|linebreaksbr }}</p>
-                            </div>
-                            <div class="glass-card p-4">
-                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-vector-pen me-2 text-indigo" style="color:#818cf8;"></i>VC Investor Pitch Case</h3>
-                                <p class="text-secondary small leading-relaxed">{{ analysis.investor_pitch|linebreaksbr }}</p>
-                            </div>
-                        </div>
-                        <div class="col-lg-6">
-                            <div class="glass-card p-4 mb-4">
-                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-arrow-left-right me-2 text-indigo" style="color:#818cf8;"></i>Pivot & Modification Suggestions</h3>
-                                <p class="text-secondary small leading-relaxed">{{ analysis.modification_suggestions|linebreaksbr }}</p>
-                            </div>
-                            <div class="glass-card p-4">
-                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-signpost-2 me-2 text-indigo" style="color:#818cf8;"></i>Growth & Scaling Strategy</h3>
-                                <p class="text-secondary small leading-relaxed">{{ analysis.future_scope|linebreaksbr }}</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 8. NLP Diagnostics Panel -->
-                <div class="tab-pane fade" id="nlp-panel" role="tabpanel" aria-labelledby="nlp-tab">
-                    {% if nlp_insights %}
-                    <div class="row g-4">
-                        <!-- Library Status & Score Breakdown -->
-                        <div class="col-12">
-                            <div class="glass-card p-4">
-                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
-                                    <div>
-                                        <h3 class="h5 text-white mb-1"><i class="bi bi-diagram-3 me-2 text-indigo" style="color:#818cf8;"></i>Active NLP Pipeline Libraries</h3>
-                                        <div class="small text-secondary">
-                                            Execution Mode:
-                                            <span class="badge {% if nlp_insights.execution_mode == 'hybrid_nlp_plus_gemini' %}bg-primary{% else %}bg-secondary{% endif %} ms-1">
-                                                {{ nlp_insights.execution_mode|default:"local_nlp_only" }}
-                                            </span>
-                                            {% if nlp_insights.gemini_model %}
-                                                <span class="ms-2">Enrichment: <strong class="text-white">{{ nlp_insights.gemini_model }}</strong></span>
-                                            {% endif %}
-                                        </div>
-                                    </div>
-                                    <div class="d-flex flex-wrap gap-2">
-                                        {% for lib, active in nlp_insights.libraries_active.items %}
-                                            <span class="badge {% if active %}bg-success{% else %}bg-secondary{% endif %} rounded-pill px-3 py-2 text-uppercase" style="font-size:0.7rem;">
-                                                {{ lib }} {% if active %}✓{% else %}fallback{% endif %}
-                                            </span>
-                                        {% endfor %}
-                                    </div>
-                                </div>
-                                {% if nlp_insights.score_breakdown %}
-                                <div class="row g-3 mt-1">
-                                    <div class="col-md col-6">
-                                        <div class="p-3 rounded text-center" style="background: rgba(99,102,241,0.08);">
-                                            <div class="small text-secondary">Problem-Solution</div>
-                                            <div class="h5 text-white mb-0">{{ nlp_insights.score_breakdown.problem_solution_fit }} / 25</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md col-6">
-                                        <div class="p-3 rounded text-center" style="background: rgba(99,102,241,0.08);">
-                                            <div class="small text-secondary">Audience Fit</div>
-                                            <div class="h5 text-white mb-0">{{ nlp_insights.score_breakdown.audience_alignment }} / 20</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md col-6">
-                                        <div class="p-3 rounded text-center" style="background: rgba(99,102,241,0.08);">
-                                            <div class="small text-secondary">Clarity & Quality</div>
-                                            <div class="h5 text-white mb-0">{{ nlp_insights.score_breakdown.clarity_quality }} / 20</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md col-6">
-                                        <div class="p-3 rounded text-center" style="background: rgba(99,102,241,0.08);">
-                                            <div class="small text-secondary">Domain Fit</div>
-                                            <div class="h5 text-white mb-0">{{ nlp_insights.score_breakdown.domain_fit }} / 20</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md col-12">
-                                        <div class="p-3 rounded text-center" style="background: rgba(99,102,241,0.08);">
-                                            <div class="small text-secondary">Financial Feasibility</div>
-                                            <div class="h5 text-white mb-0">{{ nlp_insights.score_breakdown.financial_feasibility }} / 15</div>
-                                        </div>
-                                    </div>
-                                </div>
-                                {% endif %}
-                            </div>
-                        </div>
-
-                        <!-- spaCy -->
-                        <div class="col-lg-6">
-                            <div class="glass-card p-4 h-100">
-                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-tags me-2 text-indigo" style="color:#818cf8;"></i>spaCy (NER, POS, Lemmas, Parsing)</h3>
-                                <div class="mb-3">
-                                    <div class="small text-secondary fw-semibold mb-1">Named Entities (NER):</div>
-                                    <div class="d-flex flex-wrap gap-1">
-                                        {% for ent in nlp_insights.spacy.entities %}
-                                            <span class="badge bg-dark border border-secondary text-white">{{ ent.text }} <span class="text-info">({{ ent.label }})</span></span>
-                                        {% empty %}
-                                            <span class="text-secondary small">No named entities detected.</span>
-                                        {% endfor %}
-                                    </div>
-                                </div>
-                                <div class="mb-3">
-                                    <div class="small text-secondary fw-semibold mb-1">Top Lemmatized Concepts:</div>
-                                    <div class="d-flex flex-wrap gap-1">
-                                        {% for lem in nlp_insights.spacy.top_lemmas %}
-                                            <span class="badge bg-indigo-subtle text-white" style="background: rgba(99,102,241,0.2);">{{ lem }}</span>
-                                        {% empty %}
-                                            <span class="text-secondary small">None</span>
-                                        {% endfor %}
-                                    </div>
-                                </div>
-                                <div>
-                                    <div class="small text-secondary fw-semibold mb-1">POS Distribution:</div>
-                                    <div class="d-flex flex-wrap gap-2 small text-secondary">
-                                        {% for pos, cnt in nlp_insights.spacy.pos_distribution.items %}
-                                            <span><strong class="text-white">{{ pos }}</strong>: {{ cnt }}</span>
-                                        {% endfor %}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- NLTK -->
-                        <div class="col-lg-6">
-                            <div class="glass-card p-4 h-100">
-                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-chat-square-text me-2 text-indigo" style="color:#818cf8;"></i>NLTK (Sentiment, Stemming, Readability)</h3>
-                                <div class="row g-2 mb-3 small">
-                                    <div class="col-4">
-                                        <div class="text-secondary">Words</div>
-                                        <div class="text-white fw-semibold">{{ nlp_insights.nltk.word_count }}</div>
-                                    </div>
-                                    <div class="col-4">
-                                        <div class="text-secondary">Lexical Diversity</div>
-                                        <div class="text-white fw-semibold">{{ nlp_insights.nltk.lexical_diversity }}</div>
-                                    </div>
-                                    <div class="col-4">
-                                        <div class="text-secondary">Flesch Ease</div>
-                                        <div class="text-white fw-semibold">{{ nlp_insights.nltk.flesch_reading_ease }}</div>
-                                    </div>
-                                </div>
-                                <div class="mb-3 small">
-                                    <div class="text-secondary fw-semibold mb-1">Problem Urgency (VADER):</div>
-                                    <span class="text-white">{{ nlp_insights.nltk.problem_urgency_label }}</span>
-                                    <span class="text-secondary"> (compound: {{ nlp_insights.nltk.problem_sentiment.compound }})</span>
-                                </div>
-                                <div>
-                                    <div class="small text-secondary fw-semibold mb-1">Top Porter Stems:</div>
-                                    <div class="d-flex flex-wrap gap-1">
-                                        {% for s in nlp_insights.nltk.top_stems %}
-                                            <span class="badge bg-dark text-white border border-secondary">{{ s.stem }} ({{ s.count }})</span>
-                                        {% endfor %}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- scikit-learn -->
-                        <div class="col-lg-6">
-                            <div class="glass-card p-4 h-100">
-                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-funnel me-2 text-indigo" style="color:#818cf8;"></i>scikit-learn (Category, Intent, Spam Check)</h3>
-                                <div class="small text-secondary mb-2">
-                                    <strong class="text-white">Predicted Category:</strong> {{ nlp_insights.sklearn.predicted_category|upper }}
-                                    ({% widthratio nlp_insights.sklearn.category_confidence 1 100 %}%)
-                                </div>
-                                <div class="small text-secondary mb-2">
-                                    <strong class="text-white">Predicted Intent:</strong> {{ nlp_insights.sklearn.predicted_intent }}
-                                    ({% widthratio nlp_insights.sklearn.intent_confidence 1 100 %}%)
-                                </div>
-                                <div class="small text-secondary mb-3">
-                                    <strong class="text-white">Quality / Spam Filter:</strong>
-                                    <span class="badge {% if nlp_insights.sklearn.quality_label == 'valid' %}bg-success{% else %}bg-danger{% endif %}">
-                                        {{ nlp_insights.sklearn.quality_label }}
-                                    </span>
-                                    (valid probability: {% widthratio nlp_insights.sklearn.valid_probability 1 100 %}%)
-                                </div>
-                                <div class="small text-secondary fw-semibold mb-1">Top Category Probabilities:</div>
-                                {% for c in nlp_insights.sklearn.top_categories %}
-                                    <div class="d-flex justify-content-between small text-secondary mb-1">
-                                        <span>{{ c.category|upper }}</span>
-                                        <span class="text-white">{% widthratio c.probability 1 100 %}%</span>
-                                    </div>
-                                {% endfor %}
-                            </div>
-                        </div>
-
-                        <!-- Gensim -->
-                        <div class="col-lg-6">
-                            <div class="glass-card p-4 h-100">
-                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-layers me-2 text-indigo" style="color:#818cf8;"></i>Gensim (LDA Topics & LSI Similarity)</h3>
-                                <div class="mb-3">
-                                    <div class="small text-secondary fw-semibold mb-1">Extracted Latent Topics (LDA):</div>
+                    <div class="matte-card p-4 p-lg-5">
+                        <div class="mono-label text-lime mb-2">Chapter 03B · Matrix</div>
+                        <h2 class="h4 font-heading mb-4">Strategic SWOT Analysis</h2>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="swot-quad">
+                                    <div class="mono-label text-lime mb-2"><i class="bi bi-plus-circle me-1"></i> Strengths · Internal</div>
                                     <ul class="small text-secondary ps-3 mb-0">
-                                        {% for t in nlp_insights.gensim.topics %}
-                                            <li class="mb-1"><strong class="text-white">Topic {{ t.topic_id }}:</strong> {{ t.label }} ({{ t.weight }})</li>
-                                        {% empty %}
-                                            <li>No topics extracted.</li>
-                                        {% endfor %}
+                                        {% for item in analysis.swot_analysis.strengths %}<li class="mb-2">{{ item }}</li>{% endfor %}
                                     </ul>
                                 </div>
-                                <div>
-                                    <div class="small text-secondary fw-semibold mb-1">Closest Startup Archetypes (LSI Cosine):</div>
-                                    {% for m in nlp_insights.gensim.similar_archetypes %}
-                                        <div class="d-flex justify-content-between small text-secondary mb-1">
-                                            <span>{{ m.label }}</span>
-                                            <span class="text-white">{% widthratio m.similarity 1 100 %}%</span>
-                                        </div>
-                                    {% endfor %}
+                            </div>
+                            <div class="col-md-6">
+                                <div class="swot-quad">
+                                    <div class="mono-label text-orange mb-2"><i class="bi bi-dash-circle me-1"></i> Weaknesses · Internal</div>
+                                    <ul class="small text-secondary ps-3 mb-0">
+                                        {% for item in analysis.swot_analysis.weaknesses %}<li class="mb-2">{{ item }}</li>{% endfor %}
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="swot-quad">
+                                    <div class="mono-label text-success mb-2"><i class="bi bi-arrow-up-right-circle me-1"></i> Opportunities · External</div>
+                                    <ul class="small text-secondary ps-3 mb-0">
+                                        {% for item in analysis.swot_analysis.opportunities %}<li class="mb-2">{{ item }}</li>{% endfor %}
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="swot-quad">
+                                    <div class="mono-label text-danger mb-2"><i class="bi bi-shield-exclamation me-1"></i> Threats · External</div>
+                                    <ul class="small text-secondary ps-3 mb-0">
+                                        {% for item in analysis.swot_analysis.threats %}<li class="mb-2">{{ item }}</li>{% endfor %}
+                                    </ul>
                                 </div>
                             </div>
                         </div>
+                    </div>
 
-                        <!-- YAKE -->
-                        <div class="col-lg-6">
-                            <div class="glass-card p-4 h-100">
-                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-key me-2 text-indigo" style="color:#818cf8;"></i>YAKE (Automatic Keyword Extraction)</h3>
-                                <div class="d-flex flex-wrap gap-2">
-                                    {% for kw in nlp_insights.yake.keywords %}
-                                        <span class="badge bg-dark border border-primary text-white px-2 py-2" style="font-size:0.78rem;">
-                                            {{ kw.keyword }} <span class="text-secondary">({{ kw.score }})</span>
-                                        </span>
+                    <div class="matte-card p-4 p-lg-5">
+                        <div class="mono-label text-lime mb-2">Chapter 03C · Competition</div>
+                        <h2 class="h4 font-heading mb-4">Competitor Differentiation Grid</h2>
+                        <div class="table-responsive">
+                            <table class="table-editorial">
+                                <thead><tr><th>Competitor</th><th>Core Weakness</th><th>Our Differentiation</th></tr></thead>
+                                <tbody>
+                                    {% for comp in analysis.competitor_analysis %}
+                                        <tr>
+                                            <td class="fw-semibold">{{ comp.name }}</td>
+                                            <td class="text-secondary small">{{ comp.weakness }}</td>
+                                            <td class="text-secondary small">{{ comp.differentiation }}</td>
+                                        </tr>
                                     {% empty %}
-                                        <span class="text-secondary small">No keywords extracted.</span>
+                                        <tr><td colspan="3" class="text-center text-secondary py-4">No competitors mapped.</td></tr>
                                     {% endfor %}
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Sentence Transformers -->
-                        <div class="col-lg-6">
-                            <div class="glass-card p-4 h-100">
-                                <h3 class="h5 text-white mb-3 section-card-title"><i class="bi bi-vector-pen me-2 text-indigo" style="color:#818cf8;"></i>Sentence Transformers (Semantic Matching)</h3>
-                                <div class="small text-secondary mb-2">
-                                    <strong class="text-white">Problem ↔ Solution Similarity:</strong>
-                                    {% widthratio nlp_insights.sentence_transformers.problem_solution_sim 1 100 %}%
-                                    ({{ nlp_insights.sentence_transformers.problem_solution_label }})
-                                </div>
-                                <div class="small text-secondary mb-3">
-                                    <strong class="text-white">Audience ↔ Solution Similarity:</strong>
-                                    {% widthratio nlp_insights.sentence_transformers.audience_solution_sim 1 100 %}%
-                                    ({{ nlp_insights.sentence_transformers.audience_solution_label }})
-                                </div>
-                                <div class="small text-secondary fw-semibold mb-1">Nearest Archetypes (MiniLM Embeddings):</div>
-                                {% for a in nlp_insights.sentence_transformers.top_archetypes %}
-                                    <div class="d-flex justify-content-between small text-secondary mb-1">
-                                        <span>{{ a.label }}</span>
-                                        <span class="text-white">{% widthratio a.similarity 1 100 %}%</span>
-                                    </div>
-                                {% endfor %}
-                            </div>
+                                </tbody>
+                            </table>
                         </div>
                     </div>
-                    {% else %}
-                    <div class="glass-card p-4 text-center text-secondary">
-                        This report was generated before the local NLP pipeline was integrated. Submit a new idea to inspect spaCy, NLTK, scikit-learn, Gensim, YAKE, and Sentence Transformers diagnostics.
-                    </div>
-                    {% endif %}
                 </div>
 
+                <div class="col-lg-4">
+                    <div class="matte-card p-4">
+                        <div class="mono-label mb-3">Market Sizing Funnel</div>
+                        <div class="mb-4">
+                            <div class="mono-label mb-1" style="font-size:0.64rem;">TAM · Total</div>
+                            <div class="h5 font-heading mb-2">{{ analysis.market_potential.tam }}</div>
+                            <div class="bar-track"><div class="bar-fill" style="width:100%;"></div></div>
+                        </div>
+                        <div class="mb-4">
+                            <div class="mono-label mb-1" style="font-size:0.64rem;">SAM · Serviceable</div>
+                            <div class="h5 font-heading mb-2">{{ analysis.market_potential.sam }}</div>
+                            <div class="bar-track"><div class="bar-fill" style="width:58%;background:#9BB8FF;"></div></div>
+                        </div>
+                        <div class="mb-4">
+                            <div class="mono-label mb-1" style="font-size:0.64rem;">SOM · Obtainable</div>
+                            <div class="h5 font-heading mb-2">{{ analysis.market_potential.som }}</div>
+                            <div class="bar-track"><div class="bar-fill" style="width:24%;background:var(--emerald);"></div></div>
+                        </div>
+                        <div class="matte-sub p-3">
+                            <div class="mono-label mb-1">Compound Growth (CAGR)</div>
+                            <div class="h5 font-heading text-lime mb-0">{{ analysis.market_potential.growth_rate }}</div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 
+        <!-- 04 FINANCIALS -->
+        <div class="tab-pane fade" id="financial-panel" role="tabpanel">
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <div class="matte-card p-4 p-lg-5 h-100 tilt-3d">
+                        <div class="mono-label text-lime mb-2">Chapter 04A · Economics</div>
+                        <h2 class="h4 font-heading mb-4">Business Model &amp; Unit Economics</h2>
+                        <div class="rich-prose" data-md="true">{{ analysis.revenue_model|linebreaksbr }}</div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="matte-card p-4 p-lg-5 h-100 tilt-3d">
+                        <div class="mono-label text-lime mb-2">Chapter 04B · Capital</div>
+                        <h2 class="h4 font-heading mb-4">Projections &amp; Fund Allocation</h2>
+                        <div class="rich-prose" data-md="true">{{ analysis.investment_requirement|linebreaksbr }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 05 ROADMAP -->
+        <div class="tab-pane fade" id="roadmap-panel" role="tabpanel">
+            <div class="row g-4">
+                <div class="col-lg-8 d-flex flex-column gap-4">
+                    <div class="matte-card p-4 p-lg-5">
+                        <div class="mono-label text-lime mb-2">Chapter 05A · Milestones</div>
+                        <h2 class="h4 font-heading mb-4">12-Month Execution Roadmap</h2>
+                        <div class="timeline-rail">
+                            {% for phase in analysis.growth_roadmap %}
+                                <div class="timeline-node matte-sub p-4">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <h3 class="h6 font-heading mb-0">{{ phase.phase }}</h3>
+                                        <span class="mono-label text-lime">PHASE 0{{ forloop.counter }}</span>
+                                    </div>
+                                    <ul class="small text-secondary ps-3 mb-0">
+                                        {% for mil in phase.milestones %}<li class="mb-2">{{ mil }}</li>{% endfor %}
+                                    </ul>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="matte-card p-4 p-lg-5">
+                        <div class="mono-label text-lime mb-2">Chapter 05B · Launch</div>
+                        <h2 class="h4 font-heading mb-4">Go-To-Market Strategy &amp; KPIs</h2>
+                        <div class="rich-prose" data-md="true">{{ analysis.marketing_strategies|linebreaksbr }}</div>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="matte-card p-4 h-100">
+                        <div class="mono-label mb-3">MVP Blueprint</div>
+                        <div class="rich-prose small" data-md="true">{{ analysis.mvp_suggestions|linebreaksbr }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 06 RISKS & TECH -->
+        <div class="tab-pane fade" id="risks-panel" role="tabpanel">
+            <div class="row g-4">
+                <div class="col-lg-8">
+                    <div class="matte-card p-4 p-lg-5 h-100 tilt-3d">
+                        <div class="mono-label text-orange mb-2">Chapter 06A · Compliance</div>
+                        <h2 class="h4 font-heading mb-4">Risk Assessment &amp; Mitigation</h2>
+                        <div class="rich-prose" data-md="true">{{ analysis.risks_challenges|linebreaksbr }}</div>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="matte-card p-4 h-100">
+                        <div class="mono-label mb-3">Recommended Architecture</div>
+                        {% for cat, techs in tech_stack.items %}
+                            <div class="mb-4">
+                                <div class="mono-label text-lime mb-2" style="font-size:0.65rem;">{{ cat|capfirst }}</div>
+                                <div class="d-flex flex-wrap gap-2">
+                                    {% for t in techs %}<span class="tag-outline">{{ t }}</span>{% endfor %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 07 PITCH & PIVOT -->
+        <div class="tab-pane fade" id="pitch-panel" role="tabpanel">
+            <div class="row g-4">
+                <div class="col-lg-6 d-flex flex-column gap-4">
+                    <div class="matte-card p-4 p-lg-5">
+                        <div class="mono-label text-lime mb-2">Chapter 07A · Fundraising</div>
+                        <h2 class="h4 font-heading mb-3">Investor Directory &amp; Pitching Guide</h2>
+                        <div class="rich-prose" data-md="true">{{ analysis.pitching_guide|linebreaksbr }}</div>
+                    </div>
+                    <div class="matte-card p-4 p-lg-5">
+                        <div class="mono-label text-lime mb-2">Chapter 07B · Narrative</div>
+                        <h2 class="h4 font-heading mb-3">VC Investor Pitch Case</h2>
+                        <div class="rich-prose" data-md="true">{{ analysis.investor_pitch|linebreaksbr }}</div>
+                    </div>
+                </div>
+                <div class="col-lg-6 d-flex flex-column gap-4">
+                    <div class="matte-card p-4 p-lg-5">
+                        <div class="mono-label text-orange mb-2">Chapter 07C · Refinement</div>
+                        <h2 class="h4 font-heading mb-3">Pivot &amp; Modification Suggestions</h2>
+                        <div class="rich-prose" data-md="true">{{ analysis.modification_suggestions|linebreaksbr }}</div>
+                    </div>
+                    <div class="matte-card p-4 p-lg-5">
+                        <div class="mono-label text-lime mb-2">Chapter 07D · Horizon</div>
+                        <h2 class="h4 font-heading mb-3">Growth &amp; Scaling Strategy</h2>
+                        <div class="rich-prose" data-md="true">{{ analysis.future_scope|linebreaksbr }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 08 NLP DIAGNOSTICS -->
+        <div class="tab-pane fade" id="nlp-panel" role="tabpanel">
+            {% if nlp_insights %}
+                <div class="row g-4">
+                    <div class="col-12">
+                        <div class="matte-card p-4 p-lg-5">
+                            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+                                <div>
+                                    <div class="mono-label text-lime mb-2">Chapter 08 · Neural Diagnostics</div>
+                                    <h2 class="h4 font-heading mb-1">Active NLP Pipeline Telemetry</h2>
+                                    <div class="small text-secondary">
+                                        Mode: <span class="tag-outline ms-1">{{ nlp_insights.execution_mode|default:"local_nlp_only" }}</span>
+                                        {% if nlp_insights.gemini_model %}<span class="ms-2 mono-label">Enrichment · {{ nlp_insights.gemini_model }}</span>{% endif %}
+                                    </div>
+                                </div>
+                                <div class="d-flex flex-wrap gap-2">
+                                    {% for lib, active in nlp_insights.libraries_active.items %}
+                                        <span class="{% if active %}tag-lime{% else %}tag-outline{% endif %}">{{ lib }} {% if active %}✓{% else %}fallback{% endif %}</span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            {% if nlp_insights.score_breakdown %}
+                                <div class="row g-3">
+                                    <div class="col-md col-6"><div class="matte-sub p-3"><div class="mono-label mb-1" style="font-size:0.62rem;">Problem Fit</div><div class="h4 font-heading mb-2">{{ nlp_insights.score_breakdown.problem_solution_fit }}<span class="text-secondary fs-6">/25</span></div><div class="bar-track"><div class="bar-fill" style="width:{% widthratio nlp_insights.score_breakdown.problem_solution_fit 25 100 %}%;"></div></div></div></div>
+                                    <div class="col-md col-6"><div class="matte-sub p-3"><div class="mono-label mb-1" style="font-size:0.62rem;">Audience Fit</div><div class="h4 font-heading mb-2">{{ nlp_insights.score_breakdown.audience_alignment }}<span class="text-secondary fs-6">/20</span></div><div class="bar-track"><div class="bar-fill" style="width:{% widthratio nlp_insights.score_breakdown.audience_alignment 20 100 %}%;"></div></div></div></div>
+                                    <div class="col-md col-6"><div class="matte-sub p-3"><div class="mono-label mb-1" style="font-size:0.62rem;">Clarity</div><div class="h4 font-heading mb-2">{{ nlp_insights.score_breakdown.clarity_quality }}<span class="text-secondary fs-6">/20</span></div><div class="bar-track"><div class="bar-fill" style="width:{% widthratio nlp_insights.score_breakdown.clarity_quality 20 100 %}%;"></div></div></div></div>
+                                    <div class="col-md col-6"><div class="matte-sub p-3"><div class="mono-label mb-1" style="font-size:0.62rem;">Domain Fit</div><div class="h4 font-heading mb-2">{{ nlp_insights.score_breakdown.domain_fit }}<span class="text-secondary fs-6">/20</span></div><div class="bar-track"><div class="bar-fill" style="width:{% widthratio nlp_insights.score_breakdown.domain_fit 20 100 %}%;"></div></div></div></div>
+                                    <div class="col-md col-12"><div class="matte-sub p-3"><div class="mono-label mb-1" style="font-size:0.62rem;">Financials</div><div class="h4 font-heading mb-2">{{ nlp_insights.score_breakdown.financial_feasibility }}<span class="text-secondary fs-6">/15</span></div><div class="bar-track"><div class="bar-fill" style="width:{% widthratio nlp_insights.score_breakdown.financial_feasibility 15 100 %}%;"></div></div></div></div>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="col-lg-6">
+                        <div class="matte-card p-4 h-100">
+                            <div class="mono-label text-lime mb-2">spaCy · Linguistic Structure</div>
+                            <h3 class="h5 font-heading mb-3">NER, Lemmas &amp; POS</h3>
+                            <div class="mb-3">
+                                <div class="small text-secondary mb-2">Named Entities</div>
+                                <div class="d-flex flex-wrap gap-1">
+                                    {% for ent in nlp_insights.spacy.entities %}<span class="matte-sub px-2 py-1 small">{{ ent.text }} <span class="text-lime">({{ ent.label }})</span></span>{% empty %}<span class="text-secondary small">None detected.</span>{% endfor %}
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <div class="small text-secondary mb-2">Top Lemmas</div>
+                                <div class="d-flex flex-wrap gap-1">
+                                    {% for lem in nlp_insights.spacy.top_lemmas %}<span class="tag-outline">{{ lem }}</span>{% empty %}<span class="text-secondary small">None</span>{% endfor %}
+                                </div>
+                            </div>
+                            <div class="d-flex flex-wrap gap-3 mono-label" style="font-size:0.66rem;">
+                                {% for pos, cnt in nlp_insights.spacy.pos_distribution.items %}<span>{{ pos }}: <strong>{{ cnt }}</strong></span>{% endfor %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-6">
+                        <div class="matte-card p-4 h-100">
+                            <div class="mono-label text-lime mb-2">NLTK · Tone &amp; Readability</div>
+                            <h3 class="h5 font-heading mb-3">VADER, Stemming &amp; Flesch</h3>
+                            <div class="row g-2 mb-3">
+                                <div class="col-4"><div class="matte-sub p-2 text-center"><div class="mono-label" style="font-size:0.6rem;">Words</div><div class="h5 mb-0">{{ nlp_insights.nltk.word_count }}</div></div></div>
+                                <div class="col-4"><div class="matte-sub p-2 text-center"><div class="mono-label" style="font-size:0.6rem;">Diversity</div><div class="h5 mb-0">{{ nlp_insights.nltk.lexical_diversity }}</div></div></div>
+                                <div class="col-4"><div class="matte-sub p-2 text-center"><div class="mono-label" style="font-size:0.6rem;">Flesch</div><div class="h5 mb-0">{{ nlp_insights.nltk.flesch_reading_ease }}</div></div></div>
+                            </div>
+                            <div class="small mb-3"><span class="text-secondary">Problem Urgency:</span> <strong>{{ nlp_insights.nltk.problem_urgency_label }}</strong> <span class="mono-label ms-1">({{ nlp_insights.nltk.problem_sentiment.compound }})</span></div>
+                            <div class="d-flex flex-wrap gap-1">
+                                {% for s in nlp_insights.nltk.top_stems %}<span class="matte-sub px-2 py-1 small">{{ s.stem }} <span class="text-secondary">×{{ s.count }}</span></span>{% endfor %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-6">
+                        <div class="matte-card p-4 h-100">
+                            <div class="mono-label text-lime mb-2">scikit-learn · Classification</div>
+                            <h3 class="h5 font-heading mb-3">Category, Intent &amp; Quality</h3>
+                            <div class="small mb-2"><span class="text-secondary">Category:</span> <strong>{{ nlp_insights.sklearn.predicted_category|upper }}</strong> ({% widthratio nlp_insights.sklearn.category_confidence 1 100 %}%)</div>
+                            <div class="small mb-2"><span class="text-secondary">Intent:</span> <strong>{{ nlp_insights.sklearn.predicted_intent }}</strong> ({% widthratio nlp_insights.sklearn.intent_confidence 1 100 %}%)</div>
+                            <div class="small mb-3"><span class="text-secondary">Quality Filter:</span> <span class="{% if nlp_insights.sklearn.quality_label == 'valid' %}tag-lime{% else %}tag-orange{% endif %} ms-1">{{ nlp_insights.sklearn.quality_label }}</span></div>
+                            {% for c in nlp_insights.sklearn.top_categories %}
+                                <div class="mb-2">
+                                    <div class="d-flex justify-content-between mono-label" style="font-size:0.64rem;"><span>{{ c.category|upper }}</span><span>{% widthratio c.probability 1 100 %}%</span></div>
+                                    <div class="bar-track"><div class="bar-fill" style="width:{% widthratio c.probability 1 100 %}%;"></div></div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="col-lg-6">
+                        <div class="matte-card p-4 h-100">
+                            <div class="mono-label text-lime mb-2">Gensim · Latent Semantics</div>
+                            <h3 class="h5 font-heading mb-3">LDA Topics &amp; LSI Archetypes</h3>
+                            <ul class="small text-secondary ps-3 mb-3">
+                                {% for t in nlp_insights.gensim.topics %}<li class="mb-1"><strong>Topic {{ t.topic_id }}:</strong> {{ t.label }} ({{ t.weight }})</li>{% empty %}<li>No topics extracted.</li>{% endfor %}
+                            </ul>
+                            {% for m in nlp_insights.gensim.similar_archetypes %}
+                                <div class="mb-2">
+                                    <div class="d-flex justify-content-between small"><span>{{ m.label }}</span><span class="mono-num">{% widthratio m.similarity 1 100 %}%</span></div>
+                                    <div class="bar-track"><div class="bar-fill" style="width:{% widthratio m.similarity 1 100 %}%;background:#9BB8FF;"></div></div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="col-lg-6">
+                        <div class="matte-card p-4 h-100">
+                            <div class="mono-label text-lime mb-2">YAKE · Keywords</div>
+                            <h3 class="h5 font-heading mb-3">High-Signal Keyphrases</h3>
+                            <div class="d-flex flex-wrap gap-2">
+                                {% for kw in nlp_insights.yake.keywords %}<span class="matte-sub px-3 py-2 small">{{ kw.keyword }} <span class="mono-label ms-1" style="font-size:0.62rem;">{{ kw.score }}</span></span>{% empty %}<span class="text-secondary small">No keywords extracted.</span>{% endfor %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-6">
+                        <div class="matte-card p-4 h-100">
+                            <div class="mono-label text-lime mb-2">Sentence Transformers · MiniLM</div>
+                            <h3 class="h5 font-heading mb-3">Semantic Embedding Fit</h3>
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between small mb-1"><span>Problem ↔ Solution</span><span class="mono-num">{% widthratio nlp_insights.sentence_transformers.problem_solution_sim 1 100 %}% · {{ nlp_insights.sentence_transformers.problem_solution_label }}</span></div>
+                                <div class="bar-track"><div class="bar-fill" style="width:{% widthratio nlp_insights.sentence_transformers.problem_solution_sim 1 100 %}%;"></div></div>
+                            </div>
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between small mb-1"><span>Audience ↔ Solution</span><span class="mono-num">{% widthratio nlp_insights.sentence_transformers.audience_solution_sim 1 100 %}% · {{ nlp_insights.sentence_transformers.audience_solution_label }}</span></div>
+                                <div class="bar-track"><div class="bar-fill" style="width:{% widthratio nlp_insights.sentence_transformers.audience_solution_sim 1 100 %}%;background:var(--emerald);"></div></div>
+                            </div>
+                            <div class="mono-label mb-2" style="font-size:0.64rem;">Nearest Archetypes</div>
+                            {% for a in nlp_insights.sentence_transformers.top_archetypes %}
+                                <div class="d-flex justify-content-between small text-secondary mb-1"><span>{{ a.label }}</span><span class="mono-num">{{ a.similarity|floatformat:2 }}</span></div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            {% else %}
+                <div class="matte-card p-5 text-center text-secondary">This report was generated prior to the local NLP pipeline.</div>
+            {% endif %}
+        </div>
     </div>
 </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const ring = document.getElementById('reportScoreRing');
+        if (ring) {
+            const score = Math.max(0, Math.min(100, parseFloat(ring.dataset.score || '0')));
+            const c = 326.7;
+            setTimeout(() => { ring.style.strokeDashoffset = (c - (c * score) / 100).toFixed(2); }, 100);
+        }
+    });
+</script>
 {% endblock %}
