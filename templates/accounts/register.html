@@ -1,39 +1,91 @@
 {% extends 'base.html' %}
 
-{% block title %}Create Account - StartupSphere AI{% endblock %}
+{% block title %}Create Account — StartupSphere AI{% endblock %}
 
 {% block content %}
-<div class="container py-5">
-    <div class="row justify-content-center py-4 animated-up">
-        <div class="col-md-5">
-            <div class="glass-card p-5">
-                <div class="text-center mb-4">
-                    <i class="bi bi-person-plus-fill text-indigo display-5" style="color:#818cf8;"></i>
-                    <h2 class="h3 font-heading text-gradient-primary mt-2">Get Started</h2>
-                    <p class="text-secondary small">Analyze ideas, save metrics reports, and scope custom roadmaps</p>
+<section class="inner-scene">
+    <div class="grid-horizon" aria-hidden="true"></div>
+
+    <div class="container auth-stage">
+        <div class="auth-grid enter-3d">
+            <!-- Left 3D Orbital Chamber -->
+            <aside class="auth-left">
+                <div>
+                    <div class="mono-label text-accent mb-3">Onboarding · Terminal 02</div>
+                    <h1 class="h2 mb-3" style="font-size:clamp(1.45rem,2.4vw,2rem);line-height:1.28;">
+                        LAUNCH YOUR <span class="text-accent">AI</span> VENTURE
+                    </h1>
+                    <p class="text-secondary small mb-0" style="max-width:390px;line-height:1.7;">
+                        Create a founder workspace to score startup concepts, map competitors, and export executive PDFs.
+                    </p>
                 </div>
-                
+
+                <!-- Live 60fps Pure CSS 3D Orbital Gyroscope -->
+                <div class="my-4">
+                    <div class="gyro-3d-wrap">
+                        <div class="gyro-3d">
+                            <div class="gyro-ring gyro-ring-1"></div>
+                            <div class="gyro-ring gyro-ring-2"></div>
+                            <div class="gyro-ring gyro-ring-3"></div>
+                            <div class="gyro-core"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-3 pt-4 border-top" style="border-color:var(--border-hairline) !important;">
+                    <div class="col-4">
+                        <div class="h5 font-heading text-accent mb-0">08</div>
+                        <div class="mono-label" style="font-size:0.62rem;">Chapters</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="h5 font-heading mb-0">2×2</div>
+                        <div class="mono-label" style="font-size:0.62rem;">SWOT Grid</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="h5 font-heading text-accent mb-0">12M</div>
+                        <div class="mono-label" style="font-size:0.62rem;">Roadmap</div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Right Clean Registration Form -->
+            <section class="auth-right">
+                <div class="mb-4">
+                    <div class="mono-label text-accent mb-2">Registration</div>
+                    <h2 class="h4 mb-1">CREATE ACCOUNT</h2>
+                    <p class="text-secondary small mb-0">Set up your workspace in under thirty seconds.</p>
+                </div>
+
                 <form method="post" action="{% url 'accounts:register' %}">
                     {% csrf_token %}
-                    
+
+                    {% if form.non_field_errors %}
+                        <div class="alert py-2 px-3 mb-3 small" style="background:rgba(251,113,133,0.12);border:1px solid rgba(251,113,133,0.35);color:#fda4af;border-radius:10px;">
+                            {{ form.non_field_errors.as_text }}
+                        </div>
+                    {% endif %}
+
                     {% for field in form %}
-                        <div class="mb-3">
-                            <label for="{{ field.id_for_label }}" class="form-label small fw-semibold text-white">{{ field.label }}</label>
+                        <div class="field-stack">
+                            <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
                             {{ field }}
                             {% if field.errors %}
-                                <div class="text-danger small mt-1" style="font-size:0.75rem;">{{ field.errors.as_text }}</div>
+                                {{ field.errors }}
                             {% endif %}
                         </div>
                     {% endfor %}
-                    
-                    <button type="submit" class="btn btn-indigo-gradient w-100 py-2 mb-3 mt-2">Sign Up</button>
-                    
-                    <div class="text-center">
-                        <span class="small text-secondary">Already registered? <a href="{% url 'accounts:login' %}" class="text-decoration-none fw-semibold" style="color:#818cf8;">Sign In</a></span>
+
+                    <button type="submit" class="btn-lab w-100 py-3 mt-2 mb-4">
+                        Create Workspace <i class="bi bi-arrow-up-right"></i>
+                    </button>
+
+                    <div class="text-center small text-secondary">
+                        Already registered?
+                        <a href="{% url 'accounts:login' %}" class="text-decoration-none fw-medium text-accent ms-1">Sign in</a>
                     </div>
                 </form>
-            </div>
+            </section>
         </div>
     </div>
-</div>
+</section>
 {% endblock %}

@@ -1,109 +1,154 @@
 {% extends 'base.html' %}
 
-{% block title %}My Proposals - StartupSphere AI{% endblock %}
-
+{% block title %}My Proposals — StartupSphere AI{% endblock %}
 {% block nav_ideas %}active{% endblock %}
 
 {% block content %}
-<div class="container py-4">
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-5 border-bottom pb-3" style="border-color: rgba(255,255,255,0.08) !important;">
-        <div>
-            <h1 class="h2 text-gradient-primary mb-1">My Stored Proposals</h1>
-            <p class="text-secondary small mb-0">Browse and manage your submitted business ideas and validation reports.</p>
+<section class="inner-scene">
+    <div class="liquid-orb liquid-orb-1" aria-hidden="true"></div>
+    <div class="liquid-orb liquid-orb-2" aria-hidden="true"></div>
+
+    <div class="container">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4 enter-3d">
+            <div>
+                <div class="mono-label text-accent mb-2">Repository · Stored Ventures</div>
+                <h1 class="h3 mb-1">MY PROPOSALS</h1>
+                <p class="text-secondary small mb-0">Filter, compare, and export every validated business concept in your lab.</p>
+            </div>
+            <a href="{% url 'startup:submit' %}" class="btn-lab">
+                <i class="bi bi-plus-lg"></i> New Assessment
+            </a>
         </div>
-        <a href="{% url 'startup:submit' %}" class="btn btn-indigo-gradient d-flex align-items-center gap-2">
-            <i class="bi bi-plus-circle"></i>New Assessment
-        </a>
-    </div>
 
-    <!-- Search / Filter Card -->
-    <div class="glass-card p-4 mb-4">
-        <form method="get" action="{% url 'startup:list' %}" class="row g-3 align-items-end">
-            <div class="col-md-5">
-                <label class="form-label small fw-semibold text-secondary">Search by Name</label>
-                <div class="input-group">
-                    <span class="input-group-text bg-darker border-0 text-secondary" style="border-radius:10px 0 0 10px;"><i class="bi bi-search"></i></span>
-                    <input type="text" name="search" class="form-control form-glass-input" style="border-radius:0 10px 10px 0;" placeholder="Keyword search..." value="{{ search_query }}">
+        <!-- Liquid Glass Filter Bar -->
+        <div class="liquid-card p-3 p-md-4 mb-4 enter-3d" style="--d:0.06s;">
+            <form method="get" action="{% url 'startup:list' %}" class="row g-3 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label">Search Concept</label>
+                    <input type="text" name="search" class="form-control" placeholder="Search by startup name..." value="{{ search_query }}">
                 </div>
-            </div>
-            
-            <div class="col-md-4">
-                <label class="form-label small fw-semibold text-secondary">Filter by Industry</label>
-                <select name="industry" class="form-select form-glass-input">
-                    <option value="">All Industries</option>
-                    {% for ind in unique_industries %}
-                        <option value="{{ ind }}" {% if industry_filter == ind %}selected{% endif %}>{{ ind }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-
-            <div class="col-md-3 d-flex gap-2">
-                <button type="submit" class="btn btn-indigo-gradient flex-grow-1"><i class="bi bi-funnel"></i> Apply</button>
-                {% if search_query or industry_filter %}
-                    <a href="{% url 'startup:list' %}" class="btn btn-glass-secondary"><i class="bi bi-x-lg"></i> Clear</a>
-                {% endif %}
-            </div>
-        </form>
-    </div>
-
-    <!-- Proposals Grid -->
-    <div class="row g-4">
-        {% if ideas %}
-            {% for idea in ideas %}
-                <div class="col-md-6 col-lg-4 animated-up">
-                    <div class="glass-card p-4 h-100 d-flex flex-column justify-content-between">
-                        <div>
-                            <div class="d-flex justify-content-between align-items-start mb-3">
-                                <span class="badge badge-glass-indigo text-uppercase">{{ idea.industry }}</span>
-                                {% if idea.analysis %}
-                                    {% if idea.analysis.score >= 80 %}
-                                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">{{ idea.analysis.score }}/100</span>
-                                    {% elif idea.analysis.score >= 70 %}
-                                        <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill">{{ idea.analysis.score }}/100</span>
-                                    {% else %}
-                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill">{{ idea.analysis.score }}/100</span>
-                                    {% endif %}
-                                {% else %}
-                                    <span class="badge bg-secondary-subtle text-secondary border rounded-pill">Pending</span>
-                                {% endif %}
-                            </div>
-
-                            <h3 class="h5 text-white mb-2">{{ idea.name }}</h3>
-                            <p class="text-secondary small mb-3 text-truncate-3" style="display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; height:60px;">
-                                {{ idea.description }}
-                            </p>
-
-                            <div class="row g-2 mb-3 py-2 border-top border-bottom" style="border-color: rgba(255,255,255,0.05) !important; font-size:0.8rem;">
-                                <div class="col-6 text-secondary"><i class="bi bi-geo-alt me-1 text-indigo"></i>{{ idea.target_country }}</div>
-                                <div class="col-6 text-secondary"><i class="bi bi-wallet2 me-1 text-indigo"></i>${{ idea.estimated_budget|floatformat:0 }}</div>
-                            </div>
-                        </div>
-
-                        <div class="d-flex gap-2 mt-3">
-                            {% if idea.analysis %}
-                                <a href="{% url 'analysis:report_detail' analysis_id=idea.analysis.id %}" class="btn btn-indigo-gradient flex-grow-1 py-1.5 small">
-                                    <i class="bi bi-eye"></i> View Report
-                                </a>
-                                <a href="{% url 'reports:download_pdf' analysis_id=idea.analysis.id %}" class="btn btn-glass-secondary px-3 py-1.5 small" title="Download PDF">
-                                    <i class="bi bi-file-pdf text-danger"></i>
-                                </a>
-                            {% else %}
-                                <span class="text-secondary small py-2">Analysis details unavailable</span>
-                            {% endif %}
-                        </div>
+                <div class="col-md-4">
+                    <label class="form-label">Industry Vertical</label>
+                    <div class="custom-select-wrap" id="industryDropdown">
+                        <input type="hidden" name="industry" id="industryInput" value="{{ industry_filter }}">
+                        <button type="button" class="custom-select-trigger" id="industryTrigger">
+                            <span id="industryLabel">{% if industry_filter %}{{ industry_filter }}{% else %}All Industries{% endif %}</span>
+                            <i class="bi bi-chevron-down small text-accent"></i>
+                        </button>
+                        <ul class="custom-select-menu" id="industryMenu">
+                            <li class="custom-select-option {% if not industry_filter %}selected{% endif %}" data-val="">All Industries</li>
+                            {% for ind in unique_industries %}
+                                <li class="custom-select-option {% if industry_filter == ind %}selected{% endif %}" data-val="{{ ind }}">{{ ind }}</li>
+                            {% endfor %}
+                        </ul>
                     </div>
                 </div>
-            {% endfor %}
-        {% else %}
-            <div class="col-12 text-center py-5">
-                <div class="glass-card p-5 max-width-600 mx-auto">
-                    <i class="bi bi-inbox-fill text-secondary display-3 mb-3"></i>
-                    <h3 class="h4 text-white mb-2">No proposals discovered</h3>
-                    <p class="text-secondary small mb-4">You haven't submitted any startup ideas for validation yet.</p>
-                    <a href="{% url 'startup:submit' %}" class="btn btn-indigo-gradient px-4">Register your first idea</a>
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn-lab flex-grow-1" style="padding-top:0.78rem;padding-bottom:0.78rem;">
+                        <i class="bi bi-funnel"></i> Filter
+                    </button>
+                    {% if search_query or industry_filter %}
+                        <a href="{% url 'startup:list' %}" class="btn-outline-arch px-3" title="Clear"><i class="bi bi-x-lg"></i></a>
+                    {% endif %}
                 </div>
-            </div>
-        {% endif %}
+            </form>
+        </div>
+
+        <!-- Bento Proposal Grid -->
+        <div class="bento-grid">
+            {% if ideas %}
+                {% for idea in ideas %}
+                    <div class="bento-col-4 enter-3d" style="--d:0.08s;">
+                        <article class="liquid-card tilt-3d p-4 h-100 d-flex flex-column justify-content-between">
+                            <div>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <span class="tag-outline text-truncate" style="max-width:65%;">{{ idea.industry }}</span>
+                                    {% if idea.analysis %}
+                                        {% if idea.analysis.score >= 80 %}
+                                            <span class="tag-lab">{{ idea.analysis.score }}/100</span>
+                                        {% elif idea.analysis.score >= 70 %}
+                                            <span class="tag-orange">{{ idea.analysis.score }}/100</span>
+                                        {% else %}
+                                            <span class="tag-outline">{{ idea.analysis.score }}/100</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="mono-label">Pending</span>
+                                    {% endif %}
+                                </div>
+
+                                <h2 class="h6 mb-2">{{ idea.name }}</h2>
+                                <p class="text-secondary small mb-4" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:62px;line-height:1.65;">
+                                    {{ idea.description }}
+                                </p>
+
+                                <div class="d-flex justify-content-between matte-sub px-3 py-2 mb-3 mono-label" style="font-size:0.64rem;">
+                                    <span><i class="bi bi-geo-alt text-accent me-1"></i>{{ idea.target_country }}</span>
+                                    <span><i class="bi bi-wallet2 text-accent me-1"></i>${{ idea.estimated_budget|floatformat:0 }}</span>
+                                </div>
+                            </div>
+
+                            <div class="d-flex gap-2 mt-2">
+                                {% if idea.analysis %}
+                                    <a href="{% url 'analysis:report_detail' analysis_id=idea.analysis.id %}" class="btn-lab flex-grow-1 py-2" style="font-size:0.8rem;">
+                                        Open Dossier <i class="bi bi-arrow-up-right"></i>
+                                    </a>
+                                    <a href="{% url 'reports:download_pdf' analysis_id=idea.analysis.id %}" class="btn-outline-arch px-3 py-2" title="Download PDF">
+                                        <i class="bi bi-file-earmark-pdf text-accent"></i>
+                                    </a>
+                                {% else %}
+                                    <span class="text-secondary small py-2">Analysis unavailable</span>
+                                {% endif %}
+                            </div>
+                        </article>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="bento-col-12 enter-3d">
+                    <div class="liquid-card arch-panel-glow p-5 text-center mx-auto" style="max-width:560px;">
+                        <div class="gyro-3d-wrap gyro-sm mb-4">
+                            <div class="gyro-3d">
+                                <div class="gyro-ring gyro-ring-1"></div>
+                                <div class="gyro-ring gyro-ring-2"></div>
+                                <div class="gyro-ring gyro-ring-3"></div>
+                                <div class="gyro-core"></div>
+                            </div>
+                        </div>
+                        <h2 class="h5 mb-2">NO PROPOSALS YET</h2>
+                        <p class="text-secondary small mb-4">Submit your first startup concept to unlock SWOT matrices, viability scoring, and executive PDF exports.</p>
+                        <a href="{% url 'startup:submit' %}" class="btn-lab">
+                            <i class="bi bi-plus-lg"></i> Register First Idea
+                        </a>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
     </div>
-</div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function() {
+        const trigger = document.getElementById('industryTrigger');
+        const menu = document.getElementById('industryMenu');
+        const input = document.getElementById('industryInput');
+        const label = document.getElementById('industryLabel');
+        if (!trigger || !menu) return;
+
+        trigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            menu.classList.toggle('open');
+        });
+        menu.querySelectorAll('.custom-select-option').forEach((opt) => {
+            opt.addEventListener('click', () => {
+                input.value = opt.dataset.val;
+                label.textContent = opt.textContent.trim();
+                menu.querySelectorAll('.custom-select-option').forEach((o) => o.classList.remove('selected'));
+                opt.classList.add('selected');
+                menu.classList.remove('open');
+            });
+        });
+        document.addEventListener('click', () => menu.classList.remove('open'));
+    })();
+</script>
 {% endblock %}

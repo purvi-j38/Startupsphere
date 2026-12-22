@@ -1,47 +1,104 @@
 {% extends 'base.html' %}
 
-{% block title %}Sign In - StartupSphere AI{% endblock %}
+{% block title %}Sign In — StartupSphere AI{% endblock %}
 
 {% block content %}
-<div class="container py-5">
-    <div class="row justify-content-center py-5 animated-up">
-        <div class="col-md-5">
-            <div class="glass-card p-5">
-                <div class="text-center mb-4">
-                    <i class="bi bi-shield-lock-fill text-indigo display-5" style="color:#818cf8;"></i>
-                    <h2 class="h3 font-heading text-gradient-primary mt-2">Welcome Back</h2>
-                    <p class="text-secondary small">Access validation analytics and dynamic planning dashboards</p>
+<section class="inner-scene">
+    <div class="grid-horizon" aria-hidden="true"></div>
+
+    <div class="container auth-stage">
+        <div class="auth-grid enter-3d">
+            <!-- Left 3D Orbital Chamber -->
+            <aside class="auth-left">
+                <div>
+                    <div class="mono-label text-accent mb-3">Access · Terminal 01</div>
+                    <h1 class="h2 mb-3" style="font-size:clamp(1.45rem,2.4vw,2rem);line-height:1.28;">
+                        ENTER YOUR <span class="text-accent">AI</span> VENTURE LAB
+                    </h1>
+                    <p class="text-secondary small mb-0" style="max-width:390px;line-height:1.7;">
+                        Resume saved validation dossiers, inspect NLP telemetry, and export Midnight Cobalt executive PDFs.
+                    </p>
                 </div>
-                
+
+                <!-- Live 60fps Pure CSS 3D Orbital Gyroscope -->
+                <div class="my-4">
+                    <div class="gyro-3d-wrap">
+                        <div class="gyro-3d">
+                            <div class="gyro-ring gyro-ring-1"></div>
+                            <div class="gyro-ring gyro-ring-2"></div>
+                            <div class="gyro-ring gyro-ring-3"></div>
+                            <div class="gyro-core"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between pt-4 border-top" style="border-color:var(--border-hairline) !important;">
+                    <div>
+                        <div class="mono-label mb-1" style="font-size:0.64rem;">Pipeline</div>
+                        <div class="small fw-medium">6 Local NLP Engines</div>
+                    </div>
+                    <div class="text-end">
+                        <div class="mono-label mb-1" style="font-size:0.64rem;">Export</div>
+                        <div class="small fw-medium">Executive PDF Dossier</div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Right Clean Auth Form -->
+            <section class="auth-right">
+                <div class="mb-4">
+                    <div class="mono-label text-accent mb-2">Authentication</div>
+                    <h2 class="h4 mb-1">SIGN IN</h2>
+                    <p class="text-secondary small mb-0">Enter your workspace credentials to continue.</p>
+                </div>
+
                 <form method="post" action="{% url 'accounts:login' %}">
                     {% csrf_token %}
-                    
+
+                    {% if form.non_field_errors %}
+                        <div class="alert py-2 px-3 mb-3 small" style="background:rgba(251,113,133,0.12);border:1px solid rgba(251,113,133,0.35);color:#fda4af;border-radius:10px;">
+                            {{ form.non_field_errors.as_text }}
+                        </div>
+                    {% endif %}
+
                     {% for field in form %}
-                        <div class="mb-3">
-                            <label for="{{ field.id_for_label }}" class="form-label small fw-semibold text-white">{{ field.label }}</label>
-                            <input type="{{ field.field.widget.input_type|default:'text' }}" name="{{ field.name }}" id="{{ field.id_for_label }}" class="form-control form-glass-input {% if field.errors %}is-invalid{% endif %}" required placeholder="Enter your {{ field.name }}">
+                        <div class="field-stack">
+                            <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+                            <input
+                                type="{{ field.field.widget.input_type|default:'text' }}"
+                                name="{{ field.name }}"
+                                id="{{ field.id_for_label }}"
+                                value="{{ field.value|default:'' }}"
+                                class="{% if field.errors %}is-invalid{% endif %}"
+                                required
+                                autocomplete="{{ field.name }}"
+                                placeholder="Enter your {{ field.name }}"
+                            >
                             {% if field.errors %}
-                                <div class="invalid-feedback">{{ field.errors.as_text }}</div>
+                                <div class="text-danger small mt-1" style="font-size:0.76rem;">{{ field.errors.as_text }}</div>
                             {% endif %}
                         </div>
                     {% endfor %}
-                    
+
                     <div class="d-flex justify-content-between align-items-center mb-4">
                         <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="rememberMe">
-                            <label class="form-check-label small text-secondary" for="rememberMe">Keep me logged in</label>
+                            <input class="form-check-input" type="checkbox" id="rememberMe" style="background-color:rgba(18,26,46,0.8);border-color:var(--border-strong);">
+                            <label class="form-check-label small text-secondary" for="rememberMe">Keep me signed in</label>
                         </div>
-                        <a href="{% url 'accounts:forgot_password' %}" class="small text-decoration-none" style="color:#818cf8;">Forgot Password?</a>
+                        <a href="{% url 'accounts:forgot_password' %}" class="small text-decoration-none text-accent">Forgot password?</a>
                     </div>
-                    
-                    <button type="submit" class="btn btn-indigo-gradient w-100 py-2 mb-3">Sign In</button>
-                    
-                    <div class="text-center">
-                        <span class="small text-secondary">New to StartupSphere? <a href="{% url 'accounts:register' %}" class="text-decoration-none fw-semibold" style="color:#818cf8;">Create account</a></span>
+
+                    <button type="submit" class="btn-lab w-100 py-3 mb-4">
+                        Sign In <i class="bi bi-arrow-right"></i>
+                    </button>
+
+                    <div class="text-center small text-secondary">
+                        New to StartupSphere?
+                        <a href="{% url 'accounts:register' %}" class="text-decoration-none fw-medium text-accent ms-1">Create account</a>
                     </div>
                 </form>
-            </div>
+            </section>
         </div>
     </div>
-</div>
+</section>
 {% endblock %}

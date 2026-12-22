@@ -1,260 +1,280 @@
 {% extends 'base.html' %}
 
-{% block title %}Dashboard - StartupSphere AI{% endblock %}
-
+{% block title %}Dashboard — StartupSphere AI{% endblock %}
 {% block nav_dashboard %}active{% endblock %}
 
 {% block content %}
-<div class="container py-4">
-    
-    <!-- Welcome Header -->
-    <div class="row mb-5 animated-up">
-        <div class="col-12 text-center text-md-start d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+<section class="inner-scene">
+    <div class="liquid-orb liquid-orb-1" aria-hidden="true"></div>
+    <div class="liquid-orb liquid-orb-2" aria-hidden="true"></div>
+
+    <div class="container">
+        <!-- Header -->
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4 enter-3d">
             <div>
-                <h1 class="h2 text-gradient-primary mb-1">Welcome back, {{ user.username }}</h1>
-                <p class="text-secondary small mb-0">Track verification parameters and analyze startup forecasts.</p>
+                <div class="mono-label text-accent mb-2">Workspace · Live Telemetry</div>
+                <h1 class="h3 mb-1">WELCOME BACK, <span class="text-accent">{{ user.username|upper }}</span></h1>
+                <p class="text-secondary small mb-0">Your liquid glass venture cockpit — track scores, sectors, and saved reports.</p>
             </div>
-            <a href="{% url 'startup:submit' %}" class="btn btn-indigo-gradient d-flex align-items-center gap-2">
-                <i class="bi bi-patch-plus"></i>Validate New Idea
+            <a href="{% url 'startup:submit' %}" class="btn-lab">
+                <i class="bi bi-plus-lg"></i> Validate New Idea
             </a>
         </div>
-    </div>
 
-    <!-- Numerical Metrics Dashboard Cards -->
-    <div class="row g-4 mb-5 animated-up" style="animation-delay:0.1s;">
-        <!-- Ideas count -->
-        <div class="col-md-3">
-            <div class="glass-card p-4 h-100">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <span class="text-secondary small fw-semibold">Ideas Enrolled</span>
-                    <i class="bi bi-lightbulb text-indigo fs-4" style="color: #818cf8;"></i>
+        <!-- TRUE LIQUID GLASS BENTO GRID -->
+        <div class="bento-grid">
+            <!-- Row 1: 4 Clean Glass KPI Bento Tiles (No unnecessary icons) -->
+            <div class="bento-col-3 enter-3d" style="--d:0.04s;">
+                <div class="liquid-card tilt-3d bento-kpi h-100">
+                    <span class="mono-label" style="font-size:0.64rem;">01 / Proposals</span>
+                    <div class="mt-3">
+                        <div class="font-heading fs-2 mb-1" data-count-to="{{ total_ideas|default:'0' }}">{{ total_ideas }}</div>
+                        <div class="text-secondary" style="font-size:0.78rem;">Submitted concepts</div>
+                    </div>
                 </div>
-                <h3 class="display-6 fw-bold text-white mb-1">{{ total_ideas }}</h3>
-                <p class="text-secondary small mb-0">Total proposals submitted</p>
             </div>
-        </div>
-        <!-- Reports count -->
-        <div class="col-md-3">
-            <div class="glass-card p-4 h-100">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <span class="text-secondary small fw-semibold">Reports Created</span>
-                    <i class="bi bi-file-earmark-bar-graph text-success fs-4"></i>
-                </div>
-                <h3 class="display-6 fw-bold text-white mb-1">{{ total_reports }}</h3>
-                <p class="text-secondary small mb-0">Processed validation records</p>
-            </div>
-        </div>
-        <!-- Average viability rating -->
-        <div class="col-md-3">
-            <div class="glass-card p-4 h-100">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <span class="text-secondary small fw-semibold">Average Viability</span>
-                    <i class="bi bi-percent text-warning fs-4"></i>
-                </div>
-                <h3 class="display-6 fw-bold text-white mb-1">{{ average_score }}%</h3>
-                <p class="text-secondary small mb-0">Mean AI confidence score</p>
-            </div>
-        </div>
-        <!-- Target Focus industry -->
-        <div class="col-md-3">
-            <div class="glass-card p-4 h-100">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <span class="text-secondary small fw-semibold">Core Focus</span>
-                    <i class="bi bi-building-gear text-info fs-4"></i>
-                </div>
-                <h3 class="h4 fw-bold text-white mb-1 text-truncate mt-1">{{ popular_industry|default:"None" }}</h3>
-                <p class="text-secondary small mb-0">Most popular industry</p>
-            </div>
-        </div>
-    </div>
 
-    <!-- Charts Area -->
-    <div class="row g-4 mb-5 animated-up" style="animation-delay:0.2s;">
-        <!-- Score Progression Chart -->
-        <div class="col-lg-8">
-            <div class="glass-card p-4 h-100">
-                <h3 class="h5 text-white mb-3">Viability Score Progression</h3>
-                <div style="position: relative; height: 300px; width: 100%;">
-                    <canvas id="scoreProgressionChart"></canvas>
+            <div class="bento-col-3 enter-3d" style="--d:0.08s;">
+                <div class="liquid-card tilt-3d bento-kpi h-100">
+                    <span class="mono-label" style="font-size:0.64rem;">02 / Dossiers</span>
+                    <div class="mt-3">
+                        <div class="font-heading fs-2 mb-1" data-count-to="{{ total_reports|default:'0' }}">{{ total_reports }}</div>
+                        <div class="text-secondary" style="font-size:0.78rem;">Generated reports</div>
+                    </div>
                 </div>
             </div>
-        </div>
-        <!-- Industry distribution Donut -->
-        <div class="col-lg-4">
-            <div class="glass-card p-4 h-100">
-                <h3 class="h5 text-white mb-3">Submissions per Industry</h3>
-                <div style="position: relative; height: 300px; width: 100%;">
-                    <canvas id="industryDistributionChart"></canvas>
-                </div>
-            </div>
-        </div>
-    </div>
 
-    <!-- Recent Submissions and Saved Collections -->
-    <div class="row g-4 animated-up" style="animation-delay:0.3s;">
-        
-        <!-- Recents Table -->
-        <div class="col-lg-8">
-            <div class="glass-card p-4 h-100">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h3 class="h5 text-white mb-0">Recent Assessments</h3>
-                    <a href="{% url 'startup:list' %}" class="small text-decoration-none" style="color: #818cf8;">View all proposals</a>
+            <div class="bento-col-3 enter-3d" style="--d:0.12s;">
+                <div class="liquid-card tilt-3d bento-kpi h-100">
+                    <span class="mono-label" style="font-size:0.64rem;">03 / Avg Viability</span>
+                    <div class="mt-3">
+                        <div class="font-heading fs-2 text-accent mb-1" data-count-to="{{ average_score|default:'0' }}" data-suffix="%">{{ average_score }}%</div>
+                        <div class="text-secondary" style="font-size:0.78rem;">Confidence index</div>
+                    </div>
                 </div>
-                
-                <div class="table-responsive">
-                    <table class="table table-dark table-striped table-hover mb-0" style="--bs-table-bg: transparent; background: transparent; border-color: rgba(255,255,255,0.06);">
-                        <thead>
-                            <tr class="text-white border-bottom" style="border-color: rgba(255,255,255,0.1) !important;">
-                                <th>Project Name</th>
-                                <th>Industry</th>
-                                <th>Market</th>
-                                <th>Rating</th>
-                                <th class="text-end">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody class="text-secondary small">
-                            {% for report in recent_analyses %}
+            </div>
+
+            <div class="bento-col-3 enter-3d" style="--d:0.16s;">
+                <div class="liquid-card tilt-3d bento-kpi h-100">
+                    <span class="mono-label" style="font-size:0.64rem;">04 / Top Vertical</span>
+                    <div class="mt-3">
+                        <div class="font-heading fs-5 text-truncate mb-1">{{ popular_industry|default:"None yet" }}</div>
+                        <div class="text-secondary" style="font-size:0.78rem;">Primary sector</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Row 2: Asymmetric Bento Charts (8 + 4) -->
+            <div class="bento-col-8 enter-3d" style="--d:0.2s;">
+                <div class="liquid-card tilt-3d p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <div class="mono-label mb-1" style="font-size:0.64rem;">Trajectory</div>
+                            <h2 class="h6 mb-0">VIABILITY PROGRESSION</h2>
+                        </div>
+                        <span class="tag-lab">LIVE</span>
+                    </div>
+                    <div id="progChartWrap" style="position:relative;height:250px;width:100%;">
+                        <canvas id="scoreProgressionChart"></canvas>
+                    </div>
+                    <div id="progChartEmpty" class="empty-chart-box d-none">
+                        <div class="small fw-medium mb-1">No score history yet</div>
+                        <p class="text-secondary small mb-3" style="max-width:280px;">Validate your first idea to see your viability trajectory plotted here.</p>
+                        <a href="{% url 'startup:submit' %}" class="btn-outline-arch py-1 px-3" style="font-size:0.78rem;">Validate First Idea</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bento-col-4 enter-3d" style="--d:0.24s;">
+                <div class="liquid-card tilt-3d p-4 h-100">
+                    <div class="mb-3">
+                        <div class="mono-label mb-1" style="font-size:0.64rem;">Portfolio Mix</div>
+                        <h2 class="h6 mb-0">BY INDUSTRY</h2>
+                    </div>
+                    <div id="indChartWrap" style="position:relative;height:250px;width:100%;">
+                        <canvas id="industryDistributionChart"></canvas>
+                    </div>
+                    <div id="indChartEmpty" class="empty-chart-box d-none">
+                        <div class="small fw-medium mb-1">No sectors yet</div>
+                        <p class="text-secondary small mb-0">Your industry breakdown appears after your first submission.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Row 3: Recent Assessments (8) + Pinned Bookmarks Vault (4) -->
+            <div class="bento-col-8 enter-3d" style="--d:0.28s;">
+                <div class="liquid-card p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <div class="mono-label mb-1" style="font-size:0.64rem;">Archive</div>
+                            <h2 class="h6 mb-0">RECENT ASSESSMENTS</h2>
+                        </div>
+                        <a href="{% url 'startup:list' %}" class="btn-outline-arch py-1 px-3" style="font-size:0.78rem;">View All</a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table-editorial">
+                            <thead>
                                 <tr>
-                                    <td class="fw-semibold text-white">{{ report.startup_idea.name }}</td>
-                                    <td>{{ report.startup_idea.industry }}</td>
-                                    <td>{{ report.startup_idea.target_country }}</td>
-                                    <td>
-                                        {% if report.score >= 80 %}
-                                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">{{ report.score }}%</span>
-                                        {% elif report.score >= 70 %}
-                                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill">{{ report.score }}%</span>
-                                        {% else %}
-                                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill">{{ report.score }}%</span>
-                                        {% endif %}
-                                    </td>
-                                    <td class="text-end text-nowrap">
-                                        <a href="{% url 'analysis:report_detail' analysis_id=report.id %}" class="btn btn-sm btn-indigo-gradient py-0.5 px-2 text-white text-decoration-none">Review</a>
-                                    </td>
+                                    <th>Project</th>
+                                    <th>Industry</th>
+                                    <th>Market</th>
+                                    <th>Score</th>
+                                    <th class="text-end">Action</th>
                                 </tr>
-                            {% empty %}
-                                <tr>
-                                    <td colspan="5" class="text-center py-4">No assessments generated yet. Submit an idea above!</td>
-                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for report in recent_analyses %}
+                                    <tr>
+                                        <td class="fw-medium">{{ report.startup_idea.name }}</td>
+                                        <td class="text-secondary small">{{ report.startup_idea.industry }}</td>
+                                        <td class="text-secondary small">{{ report.startup_idea.target_country }}</td>
+                                        <td>
+                                            {% if report.score >= 80 %}
+                                                <span class="tag-lab">{{ report.score }}%</span>
+                                            {% elif report.score >= 70 %}
+                                                <span class="tag-orange">{{ report.score }}%</span>
+                                            {% else %}
+                                                <span class="tag-outline">{{ report.score }}%</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-end text-nowrap">
+                                            <a href="{% url 'analysis:report_detail' analysis_id=report.id %}" class="btn-lab py-1 px-3" style="font-size:0.76rem;">Open</a>
+                                        </td>
+                                    </tr>
+                                {% empty %}
+                                    <tr>
+                                        <td colspan="5" class="text-center py-4 text-secondary small">
+                                            No assessments yet. Click <strong>Validate New Idea</strong> to generate your first dossier.
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bento-col-4 enter-3d" style="--d:0.32s;">
+                <div class="liquid-card p-4 h-100">
+                    <div class="mb-3">
+                        <div class="mono-label mb-1" style="font-size:0.64rem;">Pinned Vault</div>
+                        <h2 class="h6 mb-0">BOOKMARKS</h2>
+                    </div>
+                    {% if saved_reports %}
+                        <div class="d-flex flex-column gap-2">
+                            {% for record in saved_reports %}
+                                <a href="{% url 'analysis:report_detail' analysis_id=record.startup_analysis.id %}" class="matte-sub p-3 text-decoration-none d-flex justify-content-between align-items-center tilt-3d" style="color:var(--text-primary);">
+                                    <div class="me-2" style="min-width:0;">
+                                        <div class="fw-medium text-truncate small mb-1">{{ record.startup_analysis.startup_idea.name }}</div>
+                                        <span class="mono-label" style="font-size:0.6rem;">{{ record.startup_analysis.startup_idea.industry }}</span>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                        <span class="mono-num fw-semibold text-accent">{{ record.startup_analysis.score }}%</span>
+                                        <i class="bi bi-arrow-up-right text-secondary"></i>
+                                    </div>
+                                </a>
                             {% endfor %}
-                        </tbody>
-                    </table>
+                        </div>
+                    {% else %}
+                        <div class="empty-chart-box" style="height:170px;">
+                            <p class="text-secondary small mb-0">Bookmark reports inside any dossier to pin quick access here.</p>
+                        </div>
+                    {% endif %}
                 </div>
             </div>
         </div>
-
-        <!-- Bookmarks List -->
-        <div class="col-lg-4">
-            <div class="glass-card p-4 h-100">
-                <h3 class="h5 text-white mb-3">Saved Bookmarks</h3>
-                {% if saved_reports %}
-                    <div class="d-flex flex-column gap-3">
-                        {% for record in saved_reports %}
-                            <div class="p-3 rounded bg-darker d-flex justify-content-between align-items-center">
-                                <div>
-                                    <h4 class="h6 text-white mb-1 text-truncate" style="max-width: 170px;">{{ record.startup_analysis.startup_idea.name }}</h4>
-                                    <span class="badge bg-secondary-subtle text-white border-0" style="font-size:0.7rem;">{{ record.startup_analysis.startup_idea.industry }}</span>
-                                </div>
-                                <div class="d-flex align-items-center gap-2">
-                                    <span class="fw-bold fs-6 text-indigo" style="color:#818cf8;">{{ record.startup_analysis.score }}%</span>
-                                    <a href="{% url 'analysis:report_detail' analysis_id=record.startup_analysis.id %}" class="text-secondary hover-text-white" title="View details"><i class="bi bi-arrow-right-circle fs-5"></i></a>
-                                </div>
-                            </div>
-                        {% endfor %}
-                    </div>
-                {% else %}
-                    <div class="text-center py-5">
-                        <i class="bi bi-bookmark text-secondary display-5 d-block mb-3"></i>
-                        <p class="text-secondary small mb-0">Use the bookmark option on active validation reports to pin critical items here.</p>
-                    </div>
-                {% endif %}
-            </div>
-        </div>
-
     </div>
-</div>
+</section>
 {% endblock %}
 
 {% block extra_js %}
-<!-- Include Chart.js -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-    // Industry Distribution Pie/Donut Chart
-    const indLabels = {{ industry_labels|safe }};
-    const indData = {{ industry_counts|safe }};
-    
-    if (indLabels.length > 0) {
-        new Chart(document.getElementById('industryDistributionChart'), {
-            type: 'doughnut',
-            data: {
-                labels: indLabels,
-                datasets: [{
-                    data: indData,
-                    backgroundColor: [
-                        '#6366f1', // Indigo
-                        '#10b981', // Emerald
-                        '#f59e0b', // Amber
-                        '#ef4444', // Red
-                        '#06b6d4'  // Cyan
-                    ],
-                    borderWidth: 0
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        position: 'bottom',
-                        labels: {
-                            color: '#94a3b8',
-                            font: { family: 'Plus Jakarta Sans', size: 10 }
+    (function() {
+        const tickColor = '#98A4BE';
+        const gridColor = 'rgba(155, 184, 255, 0.08)';
+
+        const indLabels = {{ industry_labels|safe }};
+        const indData = {{ industry_counts|safe }};
+        if (indLabels.length > 0) {
+            new Chart(document.getElementById('industryDistributionChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: indLabels,
+                    datasets: [{
+                        data: indData,
+                        backgroundColor: ['#6894FF', '#9BB8FF', '#345FD9', '#34D399', '#5D6983'],
+                        borderWidth: 0,
+                        hoverOffset: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: tickColor, usePointStyle: true, padding: 14, font: { family: 'JetBrains Mono', size: 10 } }
                         }
                     }
                 }
-            }
-        });
-    }
+            });
+        } else {
+            document.getElementById('indChartWrap').classList.add('d-none');
+            document.getElementById('indChartEmpty').classList.remove('d-none');
+        }
 
-    // Score Progression Line Chart
-    const progLabels = {{ progression_labels|safe }};
-    const progScores = {{ progression_scores|safe }};
+        const progLabels = {{ progression_labels|safe }};
+        const progScores = {{ progression_scores|safe }};
+        if (progLabels.length > 0) {
+            const ctx = document.getElementById('scoreProgressionChart').getContext('2d');
+            const grad = ctx.createLinearGradient(0, 0, 0, 240);
+            grad.addColorStop(0, 'rgba(104, 148, 255, 0.36)');
+            grad.addColorStop(1, 'rgba(104, 148, 255, 0.0)');
 
-    if (progLabels.length > 0) {
-        new Chart(document.getElementById('scoreProgressionChart'), {
-            type: 'line',
-            data: {
-                labels: progLabels,
-                datasets: [{
-                    label: 'Viability Rating (%)',
-                    data: progScores,
-                    fill: true,
-                    borderColor: '#818cf8',
-                    backgroundColor: 'rgba(99, 102, 241, 0.05)',
-                    tension: 0.3,
-                    borderWidth: 2,
-                    pointBackgroundColor: '#818cf8'
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                scales: {
-                    x: {
-                        grid: { color: 'rgba(255,255,255,0.03)' },
-                        ticks: { color: '#94a3b8', font: { family: 'Plus Jakarta Sans' } }
-                    },
-                    y: {
-                        min: 0,
-                        max: 100,
-                        grid: { color: 'rgba(255,255,255,0.03)' },
-                        ticks: { color: '#94a3b8', font: { family: 'Plus Jakarta Sans' } }
-                    }
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: progLabels,
+                    datasets: [{
+                        label: 'Viability (%)',
+                        data: progScores,
+                        fill: true,
+                        borderColor: '#6894FF',
+                        backgroundColor: grad,
+                        tension: 0.38,
+                        borderWidth: 2.5,
+                        pointRadius: 4,
+                        pointHoverRadius: 6,
+                        pointBackgroundColor: '#9BB8FF',
+                        pointBorderColor: '#05070E',
+                        pointBorderWidth: 2
+                    }]
                 },
-                plugins: {
-                    legend: { display: false }
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: tickColor, font: { family: 'JetBrains Mono', size: 10 } } },
+                        y: { min: 0, max: 100, grid: { color: gridColor }, ticks: { color: tickColor, font: { family: 'JetBrains Mono', size: 10 } } }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0A0F1C',
+                            borderColor: 'rgba(104,148,255,0.4)',
+                            borderWidth: 1,
+                            padding: 10,
+                            cornerRadius: 8
+                        }
+                    }
                 }
-            }
-        });
-    }
+            });
+        } else {
+            document.getElementById('progChartWrap').classList.add('d-none');
+            document.getElementById('progChartEmpty').classList.remove('d-none');
+        }
+    })();
 </script>
 {% endblock %}

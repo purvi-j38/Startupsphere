@@ -1,117 +1,136 @@
 {% extends 'base.html' %}
 
-{% block title %}Validate Startup Idea - StartupSphere AI{% endblock %}
-
+{% block title %}Validate Idea — StartupSphere AI{% endblock %}
 {% block nav_submit %}active{% endblock %}
 
 {% block content %}
-<div class="container py-4">
-    <div class="row justify-content-center animated-up">
-        <div class="col-lg-9">
-            <div class="glass-card p-5">
-                <div class="d-flex align-items-center justify-content-between mb-4 border-bottom pb-3" style="border-color: rgba(255,255,255,0.08) !important;">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="p-3 bg-indigo-subtle rounded-circle" style="background: rgba(99, 102, 241, 0.1);">
-                            <i class="bi bi-rocket-takeoff fs-3 text-indigo" style="color: #818cf8;"></i>
-                        </div>
-                        <div>
-                            <h2 class="h3 mb-1 text-gradient-primary">Consultant Submission Desk</h2>
-                            <p class="text-secondary small mb-0">Submit your business proposal to generate a comprehensive AI advisory report.</p>
-                        </div>
+<section class="inner-scene">
+    <div class="liquid-orb liquid-orb-1" aria-hidden="true"></div>
+    <div class="liquid-orb liquid-orb-2" aria-hidden="true"></div>
+    <div class="grid-horizon" aria-hidden="true"></div>
+
+    <div class="container" style="position:relative;z-index:2;">
+        <div class="row justify-content-center">
+            <div class="col-lg-9 enter-3d">
+                <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+                    <div>
+                        <div class="mono-label text-accent mb-2">Intake Studio · AI Consulting</div>
+                        <h1 class="h3 mb-1">VALIDATE A <span class="text-accent">NEW IDEA</span></h1>
+                        <p class="text-secondary small mb-0">Submit your venture details to generate an 8-chapter dossier and executive PDF.</p>
                     </div>
+                    <span class="tag-lab">6 NLP ENGINES</span>
                 </div>
 
-                <form id="submissionForm" method="post" action="{% url 'startup:submit' %}">
-                    {% csrf_token %}
+                <div class="liquid-card p-4 p-lg-5" style="border:none;">
+                    <form id="submissionForm" method="post" action="{% url 'startup:submit' %}" novalidate>
+                        {% csrf_token %}
 
-                    <!-- Form Section: Meta Details -->
-                    <h4 class="h6 text-white text-uppercase tracking-wider mb-3 pb-2 border-bottom border-secondary-subtle" style="color:#818cf8; border-color:rgba(255,255,255,0.08) !important;">1. Base Target Matrix</h4>
-                    <div class="row mb-4">
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label small fw-semibold text-white">Startup Name / Working Project Title</label>
-                            {{ form.name }}
+                        <div class="d-flex align-items-center justify-content-between pb-2 mb-4">
+                            <div class="mono-label text-accent">01 / Base Target Matrix</div>
+                            <span class="tag-outline">REQUIRED</span>
                         </div>
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label small fw-semibold text-white">Industry Category</label>
-                            {{ form.industry }}
-                            <datalist id="industry-list">
-                                <option value="SaaS & Cloud Computing">
-                                <option value="FinTech & Blockchain">
-                                <option value="EdTech & Online Education">
-                                <option value="HealthTech & BioTech">
-                                <option value="E-Commerce & Retail">
-                                <option value="Clean Energy & Sustainability">
-                            </datalist>
+
+                        <div class="row g-3 mb-5">
+                            <div class="col-md-6">
+                                <div class="field-stack mb-0">
+                                    <label class="form-label">Startup Name / Working Title</label>
+                                    {{ form.name }}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="field-stack mb-0">
+                                    <label class="form-label">Industry Category</label>
+                                    {{ form.industry }}
+                                    <datalist id="industry-list">
+                                        <option value="SaaS & Cloud Computing">
+                                        <option value="FinTech & Blockchain">
+                                        <option value="EdTech & Online Education">
+                                        <option value="HealthTech & BioTech">
+                                        <option value="E-Commerce & Retail">
+                                        <option value="Clean Energy & Sustainability">
+                                    </datalist>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="field-stack mb-0">
+                                    <label class="form-label">Target Country</label>
+                                    {{ form.target_country }}
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="field-stack mb-0">
+                                    <label class="form-label">Operational Budget (USD)</label>
+                                    {{ form.estimated_budget }}
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="field-stack mb-0">
+                                    <label class="form-label">Target Funding (USD)</label>
+                                    {{ form.funding_requirement }}
+                                </div>
+                            </div>
                         </div>
-                        <div class="col-md-4 mb-3">
-                            <label class="form-label small fw-semibold text-white">Target Country Focus</label>
-                            {{ form.target_country }}
+
+                        <div class="d-flex align-items-center justify-content-between pb-2 mb-4 pt-2">
+                            <div class="mono-label text-accent">02 / Business Context &amp; Moats</div>
+                            <span class="tag-outline">NLP INPUT</span>
                         </div>
-                        <div class="col-md-4 mb-3">
-                            <label class="form-label small fw-semibold text-white">Operational Budget (USD)</label>
-                            {{ form.estimated_budget }}
+
+                        <div class="field-stack">
+                            <label class="form-label">Core Solution &amp; Idea Description</label>
+                            {{ form.description }}
                         </div>
-                        <div class="col-md-4 mb-3">
-                            <label class="form-label small fw-semibold text-white">Target Funding (USD)</label>
-                            {{ form.funding_requirement }}
+
+                        <div class="field-stack">
+                            <label class="form-label">Problem Statement</label>
+                            {{ form.problem_statement }}
                         </div>
-                    </div>
 
-                    <!-- Form Section: Narrative Details -->
-                    <h4 class="h6 text-white text-uppercase tracking-wider mb-3 pb-2 border-bottom border-secondary-subtle" style="color:#818cf8; border-color:rgba(255,255,255,0.08) !important;">2. Business Context & Moats</h4>
-                    
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold text-white">Core Solution & Idea Description</label>
-                        {{ form.description }}
-                        <div class="form-text text-secondary mb-2" style="font-size:0.75rem;">Describe the product service, delivery model, and value.</div>
-                    </div>
+                        <div class="field-stack">
+                            <label class="form-label">Target Demographics / Buyer Persona</label>
+                            {{ form.target_audience }}
+                        </div>
 
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold text-white">Problem Statement</label>
-                        {{ form.problem_statement }}
-                        <div class="form-text text-secondary mb-2" style="font-size:0.75rem;">What customer friction point or niche pain are you solving?</div>
-                    </div>
+                        <div class="field-stack mb-4">
+                            <label class="form-label">Additional Strategic Guidelines (Optional)</label>
+                            {{ form.additional_notes }}
+                        </div>
 
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold text-white">Target Demographics / Buyer Persona</label>
-                        {{ form.target_audience }}
-                        <div class="form-text text-secondary mb-2" style="font-size:0.75rem;">Who buys this product? Identify user profiles and behavior indices.</div>
-                    </div>
-
-                    <div class="mb-4">
-                        <label class="form-label small fw-semibold text-white">Additional Strategic Guidelines (Optional)</label>
-                        {{ form.additional_notes }}
-                    </div>
-
-                    <div class="d-flex justify-content-end gap-3 pt-3 border-top" style="border-top-color:rgba(255,255,255,0.08) !important;">
-                        <a href="{% url 'dashboard:index' %}" class="btn btn-glass-secondary px-4">Cancel</a>
-                        <button type="submit" class="btn btn-indigo-gradient px-5 d-flex align-items-center gap-2">
-                            <i class="bi bi-cpu"></i>Run Validation Assessment
-                        </button>
-                    </div>
-                </form>
+                        <div class="d-flex justify-content-end gap-3 pt-4">
+                            <a href="{% url 'dashboard:index' %}" class="btn-outline-arch px-4">Cancel</a>
+                            <button type="submit" class="btn-lab px-5">
+                                Run Validation Assessment <i class="bi bi-arrow-up-right"></i>
+                            </button>
+                        </div>
+                    </form>
+                </div>
             </div>
         </div>
     </div>
-</div>
+</section>
 
-<!-- AI Consultant Loading Modal Overlay -->
+<!-- 3D Orbital Processing Modal -->
 <div class="modal fade" id="loadingModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content glass-card border-0 p-4" style="background:#0f172a;">
-            <div class="modal-body text-center py-4">
-                <div class="spinner-border text-indigo mb-4" role="status" style="width: 4rem; height: 4rem; color: #818cf8;">
-                    <span class="visually-hidden">Loading...</span>
+        <div class="modal-content arch-panel arch-panel-glow p-4 p-md-5 border-0">
+            <div class="modal-body text-center py-3">
+                <div class="gyro-3d-wrap gyro-sm mb-4">
+                    <div class="gyro-3d">
+                        <div class="gyro-ring gyro-ring-1"></div>
+                        <div class="gyro-ring gyro-ring-2"></div>
+                        <div class="gyro-ring gyro-ring-3"></div>
+                        <div class="gyro-core"></div>
+                    </div>
                 </div>
-                <h4 class="h5 text-white mb-2 font-heading">Consultant Panel Processing...</h4>
-                <p class="text-secondary small mb-3">
-                    Our AI models and financial calculators are verifying your submission parameters. please wait.
-                </p>
-                <div class="glass-card p-3 bg-darker text-start border-0 text-white shadow-sm" style="font-size: 0.8rem; font-family: monospace;">
-                    <div id="status-1" class="text-indigo mb-1"><i class="bi bi-circle-fill me-2 fs-6"></i>Initializing parameters...</div>
-                    <div id="status-2" class="text-secondary mb-1"><i class="bi bi-circle me-2 fs-6"></i>Drafting 2x2 SWOT grid...</div>
-                    <div id="status-3" class="text-secondary mb-1"><i class="bi bi-circle me-2 fs-6"></i>Sizing TAM / SAM / SOM...</div>
-                    <div id="status-4" class="text-secondary"><i class="bi bi-circle me-2 fs-6"></i>Building 12-month roadmaps...</div>
+                <div class="mono-label text-accent mb-2">SYNTHESIZING DOSSIER</div>
+                <h2 class="h5 mb-2">ENGINE ACTIVE</h2>
+                <p class="text-secondary small mb-4">Running local NLP diagnostics and building your strategic blueprint.</p>
+
+                <div class="matte-sub p-3 text-start" style="font-family:var(--font-mono);font-size:0.76rem;">
+                    <div id="status-1" class="text-accent mb-2"><i class="bi bi-circle-fill me-2"></i>01 / Initializing parameters...</div>
+                    <div id="status-2" class="text-secondary mb-2"><i class="bi bi-circle me-2"></i>02 / Running spaCy, NLTK &amp; MiniLM...</div>
+                    <div id="status-3" class="text-secondary mb-2"><i class="bi bi-circle me-2"></i>03 / Sizing TAM / SAM / SOM &amp; SWOT...</div>
+                    <div id="status-4" class="text-secondary"><i class="bi bi-circle me-2"></i>04 / Compiling 12-month roadmap...</div>
                 </div>
             </div>
         </div>
@@ -122,27 +141,48 @@
 {% block extra_js %}
 <script>
     document.getElementById('submissionForm').addEventListener('submit', function(e) {
-        // Trigger Bootstrap modal showing loading feedback
+        // Custom dark inline validation instead of ugly white browser bubbles
+        this.querySelectorAll('.inline-error-msg').forEach((el) => el.remove());
+        this.querySelectorAll('.field-invalid').forEach((el) => el.classList.remove('field-invalid'));
+
+        let firstInvalid = null;
+        this.querySelectorAll('input[required], textarea[required], select[required]').forEach((field) => {
+            if (!String(field.value || '').trim()) {
+                field.classList.add('field-invalid');
+                const msg = document.createElement('div');
+                msg.className = 'inline-error-msg';
+                msg.textContent = 'This field is required.';
+                field.insertAdjacentElement('afterend', msg);
+                if (!firstInvalid) firstInvalid = field;
+            }
+        });
+
+        if (firstInvalid) {
+            e.preventDefault();
+            firstInvalid.focus({ preventScroll: false });
+            return;
+        }
+
         const loadingModal = new bootstrap.Modal(document.getElementById('loadingModal'));
         loadingModal.show();
-        
-        let step = 1;
-        const interval = setInterval(() => {
-            if (step === 1) {
-                document.getElementById('status-1').className = 'text-success';
-                document.getElementById('status-2').className = 'text-indigo';
-                step++;
-            } else if (step === 2) {
-                document.getElementById('status-2').className = 'text-success';
-                document.getElementById('status-3').className = 'text-indigo';
-                step++;
-            } else if (step === 3) {
-                document.getElementById('status-3').className = 'text-success';
-                document.getElementById('status-4').className = 'text-indigo';
-                step++;
-            } else if (step === 4) {
-                document.getElementById('status-4').className = 'text-success';
-                clearInterval(interval);
+
+        const steps = ['status-1', 'status-2', 'status-3', 'status-4'];
+        let i = 0;
+        const timer = setInterval(() => {
+            const cur = document.getElementById(steps[i]);
+            if (cur) {
+                cur.className = 'text-success mb-2';
+                cur.querySelector('i').className = 'bi bi-check-circle-fill me-2';
+            }
+            i++;
+            if (i < steps.length) {
+                const nxt = document.getElementById(steps[i]);
+                if (nxt) {
+                    nxt.className = 'text-accent' + (i < 3 ? ' mb-2' : '');
+                    nxt.querySelector('i').className = 'bi bi-circle-fill me-2';
+                }
+            } else {
+                clearInterval(timer);
             }
         }, 1200);
     });
