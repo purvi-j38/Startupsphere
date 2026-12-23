@@ -964,7 +964,10 @@ class StartupNLPEngine:
     def _fetch_existing_ideas(idea) -> List[Dict[str, Any]]:
         try:
             from startup.models import StartupIdea
-            qs = StartupIdea.objects.all()
+            user = getattr(idea, "user", None)
+            if user is None:
+                return []
+            qs = StartupIdea.objects.filter(user=user)
             if getattr(idea, "pk", None):
                 qs = qs.exclude(pk=idea.pk)
             results = []

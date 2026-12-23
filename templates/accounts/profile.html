@@ -26,7 +26,7 @@
                                 <div class="mono-label" style="font-size:0.64rem;">Active Founder Workspace</div>
                             </div>
                         </div>
-                        <span class="tag-lab">Verified</span>
+                        <span class="tag-lab">Active</span>
                     </div>
 
                     <form method="post" action="{% url 'accounts:profile' %}">
@@ -38,18 +38,27 @@
                                 <div class="field-stack mb-0">
                                     <label class="form-label">First Name</label>
                                     {{ u_form.first_name }}
+                                    {% if u_form.first_name.errors %}
+                                        <div class="text-danger small mt-1">{{ u_form.first_name.errors.as_text }}</div>
+                                    {% endif %}
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <div class="field-stack mb-0">
                                     <label class="form-label">Last Name</label>
                                     {{ u_form.last_name }}
+                                    {% if u_form.last_name.errors %}
+                                        <div class="text-danger small mt-1">{{ u_form.last_name.errors.as_text }}</div>
+                                    {% endif %}
                                 </div>
                             </div>
                             <div class="col-12">
                                 <div class="field-stack mb-0">
                                     <label class="form-label">Email Address</label>
                                     {{ u_form.email }}
+                                    {% if u_form.email.errors %}
+                                        <div class="text-danger small mt-1">{{ u_form.email.errors.as_text }}</div>
+                                    {% endif %}
                                     <span class="helptext">Synchronized with authentication records and locked from editing.</span>
                                 </div>
                             </div>
@@ -72,9 +81,14 @@
                             {% endif %}
                         </div>
 
-                        <div class="d-flex justify-content-end gap-2 pt-4 border-top" style="border-color:var(--border-hairline) !important;">
-                            <a href="{% url 'dashboard:index' %}" class="btn-outline-arch">Discard</a>
-                            <button type="submit" class="btn-lab px-4">Save Changes</button>
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-4 border-top" style="border-color:var(--border-hairline) !important;">
+                            <a href="{% url 'accounts:password_change' %}" class="btn-outline-arch">
+                                <i class="bi bi-key me-1"></i> Change Password
+                            </a>
+                            <div class="d-flex gap-2">
+                                <a href="{% url 'dashboard:index' %}" class="btn-outline-arch">Discard</a>
+                                <button type="submit" class="btn-lab px-4">Save Changes</button>
+                            </div>
                         </div>
                     </form>
                 </div>

@@ -101,9 +101,32 @@ h1, h2, h3, h4, h5, h6, .font-heading, .brand-font {
     top: 0;
     left: 0;
     right: 0;
-    z-index: 50;
-    padding: 20px 0;
-    background: transparent;
+    z-index: 100;
+    padding: 18px 0;
+    background: linear-gradient(180deg, rgba(5, 7, 14, 0.85) 0%, rgba(5, 7, 14, 0) 100%);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+.flash-stack {
+    position: fixed;
+    top: 84px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(640px, calc(100% - 2rem));
+    z-index: 95;
+    pointer-events: none;
+}
+
+.flash-toast {
+    pointer-events: auto;
+    background: rgba(10, 15, 28, 0.94);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+    color: var(--text-primary);
 }
 
 .site-nav-inner {
@@ -230,13 +253,22 @@ h1, h2, h3, h4, h5, h6, .font-heading, .brand-font {
     .nav-pill-group {
         display: none;
         position: absolute;
-        top: 66px;
+        top: 68px;
         left: 16px;
         right: 16px;
         flex-direction: column;
         align-items: stretch;
+        gap: 0.25rem;
         border-radius: var(--radius-md);
-        padding: 0.75rem;
+        padding: 0.75rem 1rem;
+        background: rgba(10, 15, 28, 0.96);
+        border: 1px solid var(--border-strong);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+    .nav-pill-group a {
+        padding: 0.55rem 0.25rem;
     }
     .nav-pill-group.open { display: flex; }
     .nav-mobile-toggle { display: inline-flex; }
@@ -633,10 +665,16 @@ h1, h2, h3, h4, h5, h6, .font-heading, .brand-font {
 
 /* Rich Prose */
 .rich-prose { color: var(--text-secondary); line-height: 1.78; font-size: 0.94rem; }
+.rich-prose p { margin: 0 0 0.85rem; }
+.rich-prose p:last-child { margin-bottom: 0; }
 .rich-prose h4 { color: var(--text-primary); font-family: var(--font-body); font-weight: 600; font-size: 1.02rem; margin-top: 1.2rem; margin-bottom: 0.45rem; }
+.rich-prose h4:first-child { margin-top: 0; }
 .rich-prose strong { color: var(--text-primary); }
-.rich-prose ul { padding-left: 1.2rem; margin: 0.5rem 0; }
+.rich-prose ul, .rich-prose ol { padding-left: 1.25rem; margin: 0.5rem 0 0.85rem; }
 .rich-prose li { margin-bottom: 0.35rem; }
+.rich-prose hr { border: 0; border-top: 1px solid var(--border-hairline); margin: 1.1rem 0; }
+.rich-prose code { background: rgba(104, 148, 255, 0.12); color: #9BB8FF; padding: 0.1rem 0.35rem; border-radius: 4px; font-family: var(--font-mono); font-size: 0.86em; }
+.rich-prose blockquote { border-left: 3px solid var(--accent); padding-left: 0.9rem; margin: 0.75rem 0; font-style: italic; color: var(--text-primary); }
 
 /* SWOT & Timeline — borderless blended */
 .swot-quad {

@@ -41,8 +41,10 @@ def index(request):
     industry_labels = [item['industry'] for item in industry_stats]
     industry_counts = [item['count'] for item in industry_stats]
     
-    # 4. Graphical Analytics - Score progressions
-    progression_stats = user_analyses.select_related('startup_idea').order_by('created_at')[:10]
+    # 4. Graphical Analytics - Score progressions (latest 10, shown chronologically)
+    progression_stats = list(
+        user_analyses.select_related('startup_idea').order_by('-created_at')[:10]
+    )[::-1]
     progression_labels = [item.startup_idea.name[:12] for item in progression_stats]
     progression_scores = [item.score for item in progression_stats]
     

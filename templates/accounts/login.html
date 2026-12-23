@@ -54,6 +54,7 @@
 
                 <form method="post" action="{% url 'accounts:login' %}">
                     {% csrf_token %}
+                    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
 
                     {% if form.non_field_errors %}
                         <div class="alert py-2 px-3 mb-3 small" style="background:rgba(251,113,133,0.12);border:1px solid rgba(251,113,133,0.35);color:#fda4af;border-radius:10px;">
@@ -71,7 +72,7 @@
                                 value="{{ field.value|default:'' }}"
                                 class="{% if field.errors %}is-invalid{% endif %}"
                                 required
-                                autocomplete="{{ field.name }}"
+                                autocomplete="{% if field.name == 'password' %}current-password{% else %}username{% endif %}"
                                 placeholder="Enter your {{ field.name }}"
                             >
                             {% if field.errors %}
@@ -82,7 +83,7 @@
 
                     <div class="d-flex justify-content-between align-items-center mb-4">
                         <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="rememberMe" style="background-color:rgba(18,26,46,0.8);border-color:var(--border-strong);">
+                            <input class="form-check-input" type="checkbox" id="rememberMe" name="remember_me" value="1" style="background-color:rgba(18,26,46,0.8);border-color:var(--border-strong);">
                             <label class="form-check-label small text-secondary" for="rememberMe">Keep me signed in</label>
                         </div>
                         <a href="{% url 'accounts:forgot_password' %}" class="small text-decoration-none text-accent">Forgot password?</a>

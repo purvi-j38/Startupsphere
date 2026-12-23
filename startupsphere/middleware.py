@@ -20,16 +20,41 @@ class DatabaseConnectionMiddleware:
             return self.handle_database_error(request, e)
 
     def handle_database_error(self, request, exception):
-        import os
         from django.conf import settings
+        from django.utils.html import escape
+
+        if not settings.DEBUG:
+            html = """
+            <!DOCTYPE html>
+            <html lang="en">
+            <head>
+                <meta charset="UTF-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <title>Service Temporarily Unavailable - StartupSphere AI</title>
+                <style>
+                    body { background: #0f172a; color: #f8fafc; font-family: system-ui, sans-serif; min-height: 100vh; display: flex; align-items: center; justify-content: center; margin: 0; padding: 2rem; }
+                    .card { background: rgba(30,41,59,0.85); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; padding: 2.5rem; max-width: 520px; text-align: center; }
+                    h1 { margin-top: 0; font-size: 1.5rem; }
+                    p { color: #cbd5e1; line-height: 1.6; }
+                    button { background: #4f46e5; color: #fff; border: none; border-radius: 10px; padding: 0.75rem 1.5rem; font-weight: 600; cursor: pointer; margin-top: 1rem; }
+                </style>
+            </head>
+            <body>
+                <div class="card">
+                    <h1>Service Temporarily Unavailable</h1>
+                    <p>We are currently unable to reach our database service. Please try again in a few moments.</p>
+                    <button onclick="window.location.reload();">Retry</button>
+                </div>
+            </body>
+            </html>
+            """
+            return HttpResponse(html, status=503)
 
         db_settings = settings.DATABASES.get('default', {})
-        db_name = db_settings.get('NAME', 'Not set')
-        db_user = db_settings.get('USER', 'Not set')
-        db_host = db_settings.get('HOST', 'Not set')
-        db_port = db_settings.get('PORT', 'Not set')
-
-        error_message = str(exception)
+        db_name = escape(str(db_settings.get('NAME', 'Not set')))
+        db_user = escape(str(db_settings.get('USER', 'Not set')))
+        db_host = escape(str(db_settings.get('HOST', 'Not set')))
+        db_port = escape(str(db_settings.get('PORT', 'Not set')))
 
         html = f"""
         <!DOCTYPE html>

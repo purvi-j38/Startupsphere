@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load markdown_extras %}
 
 {% block title %}{{ idea.name }} — Venture Intelligence Dossier{% endblock %}
 
@@ -11,13 +12,29 @@
             <div class="col-lg-8">
                 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
                     <span class="tag-lime">{{ idea.industry }}</span>
+                    <span class="tag-outline">{{ idea.get_venture_type_display|default:"Software / Digital Product" }}</span>
+                    {% if idea.location_area %}<span class="tag-outline">{{ idea.location_area }}</span>{% endif %}
                     <span class="tag-outline">{{ idea.target_country }}</span>
                     <span class="tag-outline">{{ analysis.created_at|date:"M d, Y" }}</span>
+                    {% if analysis.verdict == 'GO' %}
+                        <span class="tag-lime" style="background:rgba(52,211,153,0.16);color:#34D399;border:1px solid rgba(52,211,153,0.4);">VERDICT: GO</span>
+                    {% elif analysis.verdict == 'CONDITIONAL_GO' %}
+                        <span class="tag-orange">VERDICT: CONDITIONAL GO</span>
+                    {% elif analysis.verdict == 'PIVOT' %}
+                        <span class="tag-outline" style="color:#FBBF24;border-color:rgba(251,191,36,0.45);">VERDICT: PIVOT</span>
+                    {% elif analysis.verdict == 'NO_GO' %}
+                        <span class="tag-outline" style="color:#FB7185;border-color:rgba(251,113,133,0.45);">VERDICT: NO GO</span>
+                    {% else %}
+                        <span class="tag-outline">VERDICT: Not assessed</span>
+                    {% endif %}
+                    {% if nlp_insights.cache_hit %}
+                        <span class="tag-outline" style="font-size:0.62rem;">CACHED</span>
+                    {% endif %}
                 </div>
 
                 <h1 class="display-5 font-heading mb-3" style="line-height:1.05;">{{ idea.name }}</h1>
                 <p class="text-secondary mb-4" style="max-width:680px;line-height:1.68;">
-                    {{ analysis.elevator_pitch }}
+                    {{ analysis.elevator_pitch|render_inline_md }}
                 </p>
 
                 <div class="d-flex flex-wrap gap-2">
@@ -40,10 +57,10 @@
                 </div>
             </div>
 
-            <!-- Vector Viability Score Ring -->
+            <!-- Vector Submission Score Ring -->
             <div class="col-lg-4 text-center text-lg-end">
-                <div class="d-inline-flex flex-column align-items-center p-4 matte-sub" style="min-width:200px;">
-                    <div class="mono-label mb-2">Viability Index</div>
+                <div class="d-inline-flex flex-column align-items-center p-4 matte-sub" style="min-width:210px;">
+                    <div class="mono-label mb-2">Submission score</div>
                     <div class="svg-ring-wrap score-halo" style="width:146px;height:146px;">
                         <svg viewBox="0 0 120 120">
                             <circle class="svg-ring-track" cx="60" cy="60" r="52"></circle>
@@ -61,9 +78,7 @@
                             <div class="display-5 fw-bold font-heading {% if analysis.score >= 80 %}text-lime{% elif analysis.score >= 70 %}text-orange{% else %}text-danger{% endif %}">
                                 {{ analysis.score }}
                             </div>
-                            <div class="mono-label" style="font-size:0.62rem;">
-                                {% if analysis.score >= 80 %}VIABLE{% elif analysis.score >= 70 %}MODERATE{% else %}HIGH RISK{% endif %}
-                            </div>
+                            <div class="mono-label" style="font-size:0.6rem;">/ 100 NLP</div>
                         </div>
                     </div>
                 </div>
@@ -80,11 +95,11 @@
                 <div class="h5 font-heading mb-0">${{ idea.funding_requirement|floatformat:0 }}</div>
             </div>
             <div class="col-6 col-md-3">
-                <div class="mono-label mb-1">TAM Ceiling</div>
+                <div class="mono-label mb-1">TAM · Unverified AI Est.</div>
                 <div class="h5 font-heading mb-0 text-truncate">{{ analysis.market_potential.tam|default:"N/A" }}</div>
             </div>
             <div class="col-6 col-md-3">
-                <div class="mono-label mb-1">Market Growth</div>
+                <div class="mono-label mb-1">Growth · Unverified AI Est.</div>
                 <div class="h5 font-heading text-lime mb-0 text-truncate">{{ analysis.market_potential.growth_rate|default:"N/A" }}</div>
             </div>
         </div>
@@ -110,16 +125,158 @@
             <div class="row g-4">
                 <div class="col-lg-8">
                     <div class="matte-card p-4 p-lg-5 h-100 tilt-3d">
-                        <div class="mono-label text-lime mb-2">Chapter 01 · Advisory Verdict</div>
-                        <h2 class="h4 font-heading mb-4">Executive Summary &amp; Recommendation</h2>
-                        <div class="rich-prose" data-md="true">{{ analysis.validation_summary|linebreaksbr }}</div>
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                            <div class="mono-label text-lime">Chapter 01 · Advisory Verdict</div>
+                            <span class="tag-outline">{{ analysis.verdict_display }}</span>
+                        </div>
+                        {% if s.executive %}
+                            <h2 class="h4 font-heading mb-3">{{ s.executive.headline|strip_md }}</h2>
+                            <p class="text-secondary mb-4" style="line-height:1.65;">{{ s.executive.summary|render_inline_md }}</p>
+
+                            {% if s.verdict_rules.triggered_rules %}
+                                <div class="matte-sub p-3 mb-4" style="border-left:3px solid #FBBF24;">
+                                    <div class="mono-label text-orange mb-1" style="font-size:0.64rem;">
+                                        {% if s.verdict_rules.overridden %}
+                                            Verdict Rule Override ({{ s.verdict_rules.raw_model_verdict }} → {{ s.verdict_rules.final_verdict }})
+                                        {% else %}
+                                            Deterministic Rules Checked
+                                        {% endif %}
+                                    </div>
+                                    <ul class="small text-secondary ps-3 mb-0">
+                                        {% for rule in s.verdict_rules.triggered_rules %}<li class="mb-1">{{ rule }}</li>{% endfor %}
+                                    </ul>
+                                </div>
+                            {% endif %}
+
+                            {% if s.executive.failure_reasons %}
+                                <div class="matte-sub p-3 mb-3" style="border-left:3px solid #FB7185;">
+                                    <div class="mono-label text-danger mb-2" style="font-size:0.64rem;">Strongest Reasons for Failure (Listed First)</div>
+                                    <ul class="small text-light ps-3 mb-0">
+                                        {% for fail in s.executive.failure_reasons %}<li class="mb-2">{{ fail|render_inline_md }}</li>{% endfor %}
+                                    </ul>
+                                </div>
+                            {% endif %}
+
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <div class="matte-sub p-3 h-100">
+                                        <div class="mono-label text-lime mb-2" style="font-size:0.64rem;">Key Verdict Factors</div>
+                                        <ul class="small text-secondary ps-3 mb-0">
+                                            {% for reason in s.executive.top_reasons %}<li class="mb-2">{{ reason|render_inline_md }}</li>{% endfor %}
+                                        </ul>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="matte-sub p-3 h-100">
+                                        <div class="mono-label text-orange mb-2" style="font-size:0.64rem;">Immediate De-Risking Actions</div>
+                                        <ul class="small text-secondary ps-3 mb-0">
+                                            {% for act in s.executive.immediate_actions %}<li class="mb-2">{{ act|render_inline_md }}</li>{% endfor %}
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {% if s.rubric %}
+                                <div class="mt-4 pt-3 border-top" style="border-color:var(--border-hairline) !important;">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                                        <div class="mono-label" style="font-size:0.64rem;">Critical Investor Rubric (Founder Claims Treated as Unverified)</div>
+                                    </div>
+                                    <div class="row g-2">
+                                        <div class="col-md-6">
+                                            <div class="matte-sub p-3 h-100">
+                                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                                    <span class="mono-label" style="font-size:0.6rem;">Competition</span>
+                                                    <span class="{% if s.rubric.competition.rating == 'LOW' %}tag-lime{% elif s.rubric.competition.rating == 'MODERATE' %}tag-outline{% else %}tag-orange{% endif %}" style="font-size:0.6rem;">{{ s.rubric.competition.rating }}</span>
+                                                </div>
+                                                <div class="small text-secondary">{{ s.rubric.competition.reason }}</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="matte-sub p-3 h-100">
+                                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                                    <span class="mono-label" style="font-size:0.6rem;">Differentiation</span>
+                                                    <span class="{% if s.rubric.differentiation.rating == 'STRONG' or s.rubric.differentiation.rating == 'CLEAR' %}tag-lime{% else %}tag-orange{% endif %}" style="font-size:0.6rem;">{{ s.rubric.differentiation.rating }}</span>
+                                                </div>
+                                                <div class="small text-secondary">{{ s.rubric.differentiation.reason }}</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="matte-sub p-3 h-100">
+                                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                                    <span class="mono-label" style="font-size:0.6rem;">Demand Evidence</span>
+                                                    <span class="{% if s.rubric.demand_evidence.rating == 'STRONG' or s.rubric.demand_evidence.rating == 'MODERATE' %}tag-lime{% else %}tag-orange{% endif %}" style="font-size:0.6rem;">{{ s.rubric.demand_evidence.rating }}</span>
+                                                </div>
+                                                <div class="small text-secondary">{{ s.rubric.demand_evidence.reason }}</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="matte-sub p-3 h-100">
+                                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                                    <span class="mono-label" style="font-size:0.6rem;">Switching Reason</span>
+                                                    <span class="{% if s.rubric.switching_reason.rating == 'STRONG' %}tag-lime{% elif s.rubric.switching_reason.rating == 'MODERATE' %}tag-outline{% else %}tag-orange{% endif %}" style="font-size:0.6rem;">{{ s.rubric.switching_reason.rating }}</span>
+                                                </div>
+                                                <div class="small text-secondary">{{ s.rubric.switching_reason.reason }}</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-12">
+                                            <div class="matte-sub p-3">
+                                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                                    <span class="mono-label" style="font-size:0.6rem;">Budget Feasibility</span>
+                                                    <span class="{% if s.rubric.budget_feasibility.rating == 'FEASIBLE' %}tag-lime{% elif s.rubric.budget_feasibility.rating == 'TIGHT' %}tag-outline{% else %}tag-orange{% endif %}" style="font-size:0.6rem;">{{ s.rubric.budget_feasibility.rating }}</span>
+                                                </div>
+                                                <div class="small text-secondary">{{ s.rubric.budget_feasibility.reason }}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endif %}
+
+                            <div class="small text-secondary pt-3 mt-3 border-top" style="border-color:var(--border-hairline) !important;">
+                                <strong class="text-light">Evidence Note:</strong> {{ s.executive.confidence_note|render_inline_md }}
+                            </div>
+
+                            {% if s.grounding %}
+                                <div class="mt-3 pt-3 border-top" style="border-color:var(--border-hairline) !important;">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                        <div class="mono-label" style="font-size:0.62rem;">Google Search Grounding</div>
+                                        {% if s.grounding.status == 'grounded' and s.grounding.sources %}
+                                            <span class="tag-lime" style="font-size:0.6rem;">GROUNDED · {{ s.grounding.sources|length }} SOURCES</span>
+                                        {% elif s.grounding.status == 'failed' %}
+                                            <span class="tag-orange" style="font-size:0.6rem;">Search unavailable — model knowledge only</span>
+                                        {% else %}
+                                            <span class="tag-outline" style="font-size:0.6rem;">No web sources</span>
+                                        {% endif %}
+                                    </div>
+                                    {% if s.grounding.sources %}
+                                        <div class="d-flex flex-wrap gap-2 mb-2">
+                                            {% for src in s.grounding.sources %}
+                                                <a href="{{ src.uri }}" target="_blank" rel="noopener noreferrer" class="tag-outline text-decoration-none" style="font-size:0.66rem;">
+                                                    <i class="bi bi-box-arrow-up-right me-1"></i>{{ src.title }}
+                                                </a>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                    {% if s.grounding.search_entry_point_html %}
+                                        <iframe
+                                            title="Google Search Suggestions"
+                                            sandbox="allow-popups"
+                                            srcdoc="{{ s.grounding.search_entry_point_html }}"
+                                            style="width:100%;height:72px;border:0;background:transparent;"
+                                        ></iframe>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                        {% else %}
+                            <h2 class="h4 font-heading mb-4">Executive Summary &amp; Recommendation</h2>
+                            <div class="rich-prose">{{ analysis.validation_summary|render_md }}</div>
+                        {% endif %}
                     </div>
                 </div>
                 <div class="col-lg-4 d-flex flex-column gap-4">
                     <div class="matte-card p-4">
                         <div class="mono-label mb-3">Elevator Pitch Moat</div>
-                        <blockquote class="mb-0 ps-3 border-start border-3" style="border-color:var(--accent) !important;font-size:1.08rem;line-height:1.55;font-style:italic;">
-                            "{{ analysis.elevator_pitch }}"
+                        <blockquote class="mb-0 ps-3 border-start border-3" style="border-color:var(--accent) !important;font-size:1.05rem;line-height:1.55;font-style:italic;">
+                            "{{ analysis.elevator_pitch|render_inline_md }}"
                         </blockquote>
                     </div>
                     <div class="matte-card p-4">
@@ -139,15 +296,49 @@
                 <div class="col-md-6">
                     <div class="matte-card p-4 p-lg-5 h-100 tilt-3d">
                         <div class="mono-label text-lime mb-2">Chapter 02A · Friction</div>
-                        <h2 class="h4 font-heading mb-4">Problem-Solution Fit Analysis</h2>
-                        <div class="rich-prose" data-md="true">{{ analysis.problem_analysis|linebreaksbr }}</div>
+                        <h2 class="h4 font-heading mb-3">Problem-Solution Fit</h2>
+                        {% if s.problem_fit %}
+                            <p class="text-secondary mb-3" style="line-height:1.65;">{{ s.problem_fit.summary|render_inline_md }}</p>
+                            <div class="matte-sub p-3 mb-3">
+                                <div class="mono-label text-lime mb-1" style="font-size:0.62rem;">Core Value Proposition</div>
+                                <div class="small">{{ s.problem_fit.value_prop|render_inline_md }}</div>
+                            </div>
+                            <div class="mono-label mb-2" style="font-size:0.64rem;">Key Pain Points</div>
+                            <ul class="small text-secondary ps-3 mb-0">
+                                {% for pain in s.problem_fit.pain_points %}<li class="mb-2">{{ pain|render_inline_md }}</li>{% endfor %}
+                            </ul>
+                        {% else %}
+                            <div class="rich-prose">{{ analysis.problem_analysis|render_md }}</div>
+                        {% endif %}
                     </div>
                 </div>
                 <div class="col-md-6">
                     <div class="matte-card p-4 p-lg-5 h-100 tilt-3d">
                         <div class="mono-label text-lime mb-2">Chapter 02B · Buyers</div>
-                        <h2 class="h4 font-heading mb-4">Customer Persona Analysis</h2>
-                        <div class="rich-prose" data-md="true">{{ analysis.audience_analysis|linebreaksbr }}</div>
+                        <h2 class="h4 font-heading mb-3">Customer Persona</h2>
+                        {% if s.audience %}
+                            <div class="matte-sub p-3 mb-3">
+                                <div class="mono-label text-lime mb-1" style="font-size:0.62rem;">Primary Persona</div>
+                                <div class="small">{{ s.audience.primary_persona|render_inline_md }}</div>
+                            </div>
+                            <div class="mb-3">
+                                <div class="mono-label mb-2" style="font-size:0.64rem;">Buyer Segments</div>
+                                <div class="d-flex flex-wrap gap-2">
+                                    {% for seg in s.audience.buyer_segments %}<span class="tag-outline">{{ seg|strip_md }}</span>{% endfor %}
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <div class="mono-label mb-2" style="font-size:0.64rem;">Initial Acquisition Channels</div>
+                                <div class="d-flex flex-wrap gap-2">
+                                    {% for ch in s.audience.acquisition_channels %}<span class="tag-lime">{{ ch|strip_md }}</span>{% endfor %}
+                                </div>
+                            </div>
+                            <div class="small text-secondary pt-2 border-top" style="border-color:var(--border-hairline) !important;">
+                                <strong class="text-light">Willingness to Pay:</strong> {{ s.audience.willingness_to_pay|render_inline_md }}
+                            </div>
+                        {% else %}
+                            <div class="rich-prose">{{ analysis.audience_analysis|render_md }}</div>
+                        {% endif %}
                     </div>
                 </div>
             </div>
@@ -158,9 +349,17 @@
             <div class="row g-4">
                 <div class="col-lg-8 d-flex flex-column gap-4">
                     <div class="matte-card p-4 p-lg-5">
-                        <div class="mono-label text-lime mb-2">Chapter 03A · Macro Trends</div>
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                            <div class="mono-label text-lime">Chapter 03A · Macro Trends</div>
+                            <span class="tag-orange" style="font-size:0.62rem;">Unverified AI estimate</span>
+                        </div>
                         <h2 class="h4 font-heading mb-3">Market Opportunity &amp; Momentum</h2>
-                        <div class="rich-prose" data-md="true">{{ analysis.market_potential.narrative|linebreaksbr }}</div>
+                        <div class="rich-prose mb-3">{{ analysis.market_potential.narrative|render_md }}</div>
+                        {% if analysis.market_potential.segmentation %}
+                            <div class="d-flex flex-wrap gap-2">
+                                {% for seg in analysis.market_potential.segmentation %}<span class="tag-outline">{{ seg }}</span>{% endfor %}
+                            </div>
+                        {% endif %}
                     </div>
 
                     <div class="matte-card p-4 p-lg-5">
@@ -226,7 +425,11 @@
 
                 <div class="col-lg-4">
                     <div class="matte-card p-4">
-                        <div class="mono-label mb-3">Market Sizing Funnel</div>
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div class="mono-label">Market Sizing Funnel</div>
+                            <span class="tag-orange" style="font-size:0.58rem;">AI Est.</span>
+                        </div>
+                        <p class="small text-secondary mb-3">Figures below are unverified AI estimates and should be validated against primary market sources.</p>
                         <div class="mb-4">
                             <div class="mono-label mb-1" style="font-size:0.64rem;">TAM · Total</div>
                             <div class="h5 font-heading mb-2">{{ analysis.market_potential.tam }}</div>
@@ -257,15 +460,57 @@
                 <div class="col-lg-6">
                     <div class="matte-card p-4 p-lg-5 h-100 tilt-3d">
                         <div class="mono-label text-lime mb-2">Chapter 04A · Economics</div>
-                        <h2 class="h4 font-heading mb-4">Business Model &amp; Unit Economics</h2>
-                        <div class="rich-prose" data-md="true">{{ analysis.revenue_model|linebreaksbr }}</div>
+                        <h2 class="h4 font-heading mb-3">Business Model &amp; Unit Economics</h2>
+                        {% if s.revenue %}
+                            <div class="mb-3"><span class="tag-lime">{{ s.revenue.model_type }}</span></div>
+                            <div class="mb-3">
+                                <div class="mono-label mb-2" style="font-size:0.64rem;">Pricing Tiers</div>
+                                <div class="d-flex flex-column gap-2">
+                                    {% for tier in s.revenue.pricing_tiers %}
+                                        <div class="matte-sub px-3 py-2 small">{{ tier }}</div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <div class="small text-secondary mb-2"><strong class="text-light">Unit Economics:</strong> {{ s.revenue.unit_economics }}</div>
+                            <div class="small text-secondary"><strong class="text-light">Margins:</strong> {{ s.revenue.margin_note }}</div>
+                        {% else %}
+                            <div class="rich-prose">{{ analysis.revenue_model|render_md }}</div>
+                        {% endif %}
                     </div>
                 </div>
                 <div class="col-lg-6">
                     <div class="matte-card p-4 p-lg-5 h-100 tilt-3d">
                         <div class="mono-label text-lime mb-2">Chapter 04B · Capital</div>
-                        <h2 class="h4 font-heading mb-4">Projections &amp; Fund Allocation</h2>
-                        <div class="rich-prose" data-md="true">{{ analysis.investment_requirement|linebreaksbr }}</div>
+                        <h2 class="h4 font-heading mb-3">Projections &amp; Fund Allocation</h2>
+                        {% if s.investment %}
+                            <div class="row g-2 mb-3">
+                                <div class="col-6">
+                                    <div class="matte-sub p-3">
+                                        <div class="mono-label mb-1" style="font-size:0.6rem;">Year 1 Target</div>
+                                        <div class="small fw-semibold">{{ s.investment.year1_target }}</div>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="matte-sub p-3">
+                                        <div class="mono-label mb-1" style="font-size:0.6rem;">Year 3 Target</div>
+                                        <div class="small fw-semibold text-lime">{{ s.investment.year3_target }}</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <p class="small text-secondary mb-3">{{ s.investment.runway_note }}</p>
+                            <div class="mono-label mb-2" style="font-size:0.64rem;">Recommended Allocation</div>
+                            {% for alloc in s.investment.allocations %}
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between small mb-1">
+                                        <span>{{ alloc.category }}</span>
+                                        <span class="mono-num">{{ alloc.percent }}% · {{ alloc.amount_note }}</span>
+                                    </div>
+                                    <div class="bar-track"><div class="bar-fill" style="width:{{ alloc.percent }}%;"></div></div>
+                                </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="rich-prose">{{ analysis.investment_requirement|render_md }}</div>
+                        {% endif %}
                     </div>
                 </div>
             </div>
@@ -294,14 +539,49 @@
                     </div>
                     <div class="matte-card p-4 p-lg-5">
                         <div class="mono-label text-lime mb-2">Chapter 05B · Launch</div>
-                        <h2 class="h4 font-heading mb-4">Go-To-Market Strategy &amp; KPIs</h2>
-                        <div class="rich-prose" data-md="true">{{ analysis.marketing_strategies|linebreaksbr }}</div>
+                        <h2 class="h4 font-heading mb-3">Go-To-Market Strategy &amp; KPIs</h2>
+                        {% if s.marketing %}
+                            <p class="small text-light mb-3">{{ s.marketing.launch_hook }}</p>
+                            <div class="mb-3">
+                                <div class="mono-label mb-2" style="font-size:0.64rem;">Channels</div>
+                                <div class="d-flex flex-wrap gap-2">
+                                    {% for ch in s.marketing.channels %}<span class="tag-lime">{{ ch }}</span>{% endfor %}
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <div class="mono-label mb-2" style="font-size:0.64rem;">SEO Keywords</div>
+                                <div class="d-flex flex-wrap gap-2">
+                                    {% for kw in s.marketing.seo_keywords %}<span class="tag-outline">{{ kw }}</span>{% endfor %}
+                                </div>
+                            </div>
+                            <div class="mono-label mb-2" style="font-size:0.64rem;">KPIs to Track</div>
+                            <ul class="small text-secondary ps-3 mb-0">
+                                {% for kpi in s.marketing.kpis %}<li class="mb-1">{{ kpi }}</li>{% endfor %}
+                            </ul>
+                        {% else %}
+                            <div class="rich-prose">{{ analysis.marketing_strategies|render_md }}</div>
+                        {% endif %}
                     </div>
                 </div>
                 <div class="col-lg-4">
                     <div class="matte-card p-4 h-100">
                         <div class="mono-label mb-3">MVP Blueprint</div>
-                        <div class="rich-prose small" data-md="true">{{ analysis.mvp_suggestions|linebreaksbr }}</div>
+                        {% if s.mvp_steps %}
+                            <div class="d-flex flex-column gap-3">
+                                {% for stp in s.mvp_steps %}
+                                    <div class="matte-sub p-3">
+                                        <div class="d-flex justify-content-between align-items-center mb-1">
+                                            <span class="mono-label text-lime" style="font-size:0.62rem;">STEP 0{{ stp.step }}</span>
+                                            <span class="tag-outline" style="font-size:0.6rem;">~{{ stp.est_weeks }}w</span>
+                                        </div>
+                                        <div class="fw-semibold small mb-1">{{ stp.title }}</div>
+                                        <div class="small text-secondary">{{ stp.detail }}</div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="rich-prose small">{{ analysis.mvp_suggestions|render_md }}</div>
+                        {% endif %}
                     </div>
                 </div>
             </div>
@@ -312,9 +592,44 @@
             <div class="row g-4">
                 <div class="col-lg-8">
                     <div class="matte-card p-4 p-lg-5 h-100 tilt-3d">
-                        <div class="mono-label text-orange mb-2">Chapter 06A · Compliance</div>
-                        <h2 class="h4 font-heading mb-4">Risk Assessment &amp; Mitigation</h2>
-                        <div class="rich-prose" data-md="true">{{ analysis.risks_challenges|linebreaksbr }}</div>
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                            <div class="mono-label text-orange">Chapter 06A · Compliance</div>
+                            <span class="tag-orange" style="font-size:0.62rem;">Regulations: Unverified AI estimate</span>
+                        </div>
+                        <h2 class="h4 font-heading mb-3">Risk Assessment &amp; Mitigation</h2>
+                        {% if s.risks %}
+                            <div class="matte-sub p-3 d-inline-flex align-items-center gap-3 mb-4">
+                                <div class="mono-label" style="font-size:0.64rem;">Risk Score</div>
+                                <div class="h4 font-heading mb-0 {% if s.risks.risk_score_out_of_10 >= 7 %}text-danger{% elif s.risks.risk_score_out_of_10 >= 5 %}text-orange{% else %}text-lime{% endif %}">
+                                    {{ s.risks.risk_score_out_of_10 }}<span class="text-secondary fs-6">/10</span>
+                                </div>
+                            </div>
+                            <div class="mb-4">
+                                <div class="mono-label mb-2" style="font-size:0.64rem;">Key Regulations to Verify (Unverified AI Estimates)</div>
+                                <div class="d-flex flex-wrap gap-2">
+                                    {% for reg in s.risks.regulations %}<span class="tag-outline">{{ reg }}</span>{% endfor %}
+                                </div>
+                            </div>
+                            <div class="d-flex flex-column gap-3">
+                                {% for item in s.risks.items %}
+                                    <div class="matte-sub p-3">
+                                        <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                                            <div class="fw-semibold small">{{ item.risk }}</div>
+                                            {% if item.severity == 'HIGH' %}
+                                                <span class="tag-outline" style="color:#FB7185;border-color:rgba(251,113,133,0.45);font-size:0.6rem;">HIGH</span>
+                                            {% elif item.severity == 'MEDIUM' %}
+                                                <span class="tag-orange" style="font-size:0.6rem;">MEDIUM</span>
+                                            {% else %}
+                                                <span class="tag-lime" style="font-size:0.6rem;">LOW</span>
+                                            {% endif %}
+                                        </div>
+                                        <div class="small text-secondary">{{ item.mitigation }}</div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="rich-prose">{{ analysis.risks_challenges|render_md }}</div>
+                        {% endif %}
                     </div>
                 </div>
                 <div class="col-lg-4">
@@ -338,26 +653,61 @@
             <div class="row g-4">
                 <div class="col-lg-6 d-flex flex-column gap-4">
                     <div class="matte-card p-4 p-lg-5">
-                        <div class="mono-label text-lime mb-2">Chapter 07A · Fundraising</div>
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                            <div class="mono-label text-lime">Chapter 07A · Fundraising</div>
+                            <span class="tag-orange" style="font-size:0.62rem;">Investors: Unverified AI estimate</span>
+                        </div>
                         <h2 class="h4 font-heading mb-3">Investor Directory &amp; Pitching Guide</h2>
-                        <div class="rich-prose" data-md="true">{{ analysis.pitching_guide|linebreaksbr }}</div>
+                        {% if s.pitching %}
+                            <p class="small text-secondary mb-3">{{ s.pitching.ask_summary }}</p>
+                            <div class="mono-label mb-2" style="font-size:0.64rem;">Suggested Investor Targets (Unverified AI Estimates)</div>
+                            <div class="d-flex flex-column gap-2 mb-4">
+                                {% for inv in s.pitching.target_investors %}
+                                    <div class="matte-sub p-3">
+                                        <div class="d-flex justify-content-between align-items-center gap-2">
+                                            <span class="fw-semibold small">{{ inv.name }}</span>
+                                            <span class="tag-outline" style="font-size:0.6rem;">{{ inv.stage }}</span>
+                                        </div>
+                                        <div class="small text-secondary mt-1">{{ inv.focus }}</div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                            <div class="mono-label mb-2" style="font-size:0.64rem;">Deck Outline</div>
+                            <ol class="small text-secondary ps-3 mb-0">
+                                {% for slide in s.pitching.deck_outline %}<li class="mb-1">{{ slide }}</li>{% endfor %}
+                            </ol>
+                        {% else %}
+                            <div class="rich-prose">{{ analysis.pitching_guide|render_md }}</div>
+                        {% endif %}
                     </div>
                     <div class="matte-card p-4 p-lg-5">
                         <div class="mono-label text-lime mb-2">Chapter 07B · Narrative</div>
                         <h2 class="h4 font-heading mb-3">VC Investor Pitch Case</h2>
-                        <div class="rich-prose" data-md="true">{{ analysis.investor_pitch|linebreaksbr }}</div>
+                        <div class="rich-prose">{{ analysis.investor_pitch|render_md }}</div>
                     </div>
                 </div>
                 <div class="col-lg-6 d-flex flex-column gap-4">
                     <div class="matte-card p-4 p-lg-5">
                         <div class="mono-label text-orange mb-2">Chapter 07C · Refinement</div>
                         <h2 class="h4 font-heading mb-3">Pivot &amp; Modification Suggestions</h2>
-                        <div class="rich-prose" data-md="true">{{ analysis.modification_suggestions|linebreaksbr }}</div>
+                        {% if s.modification_suggestions %}
+                            <ul class="small text-secondary ps-3 mb-0">
+                                {% for mod in s.modification_suggestions %}<li class="mb-2">{{ mod|render_inline_md }}</li>{% endfor %}
+                            </ul>
+                        {% else %}
+                            <div class="rich-prose">{{ analysis.modification_suggestions|render_md }}</div>
+                        {% endif %}
                     </div>
                     <div class="matte-card p-4 p-lg-5">
                         <div class="mono-label text-lime mb-2">Chapter 07D · Horizon</div>
                         <h2 class="h4 font-heading mb-3">Growth &amp; Scaling Strategy</h2>
-                        <div class="rich-prose" data-md="true">{{ analysis.future_scope|linebreaksbr }}</div>
+                        {% if s.future_scope %}
+                            <ul class="small text-secondary ps-3 mb-0">
+                                {% for item in s.future_scope %}<li class="mb-2">{{ item|render_inline_md }}</li>{% endfor %}
+                            </ul>
+                        {% else %}
+                            <div class="rich-prose">{{ analysis.future_scope|render_md }}</div>
+                        {% endif %}
                     </div>
                 </div>
             </div>
@@ -373,9 +723,11 @@
                                 <div>
                                     <div class="mono-label text-lime mb-2">Chapter 08 · Neural Diagnostics</div>
                                     <h2 class="h4 font-heading mb-1">Active NLP Pipeline Telemetry</h2>
-                                    <div class="small text-secondary">
-                                        Mode: <span class="tag-outline ms-1">{{ nlp_insights.execution_mode|default:"local_nlp_only" }}</span>
-                                        {% if nlp_insights.gemini_model %}<span class="ms-2 mono-label">Enrichment · {{ nlp_insights.gemini_model }}</span>{% endif %}
+                                    <div class="small text-secondary d-flex flex-wrap align-items-center gap-2">
+                                        <span>Mode: <span class="tag-outline ms-1">{{ nlp_insights.execution_mode|default:"local_nlp_only" }}</span></span>
+                                        {% if nlp_insights.gemini_model %}<span class="mono-label">Model · {{ nlp_insights.gemini_model }}</span>{% endif %}
+                                        {% if nlp_insights.prompt_version %}<span class="mono-label">Prompt · {{ nlp_insights.prompt_version }}</span>{% endif %}
+                                        {% if nlp_insights.cache_hit %}<span class="tag-lime" style="font-size:0.62rem;">CACHE HIT</span>{% endif %}
                                     </div>
                                 </div>
                                 <div class="d-flex flex-wrap gap-2">
@@ -430,7 +782,7 @@
                             </div>
                             <div class="small mb-3"><span class="text-secondary">Problem Urgency:</span> <strong>{{ nlp_insights.nltk.problem_urgency_label }}</strong> <span class="mono-label ms-1">({{ nlp_insights.nltk.problem_sentiment.compound }})</span></div>
                             <div class="d-flex flex-wrap gap-1">
-                                {% for s in nlp_insights.nltk.top_stems %}<span class="matte-sub px-2 py-1 small">{{ s.stem }} <span class="text-secondary">×{{ s.count }}</span></span>{% endfor %}
+                                {% for s_item in nlp_insights.nltk.top_stems %}<span class="matte-sub px-2 py-1 small">{{ s_item.stem }} <span class="text-secondary">×{{ s_item.count }}</span></span>{% endfor %}
                             </div>
                         </div>
                     </div>
