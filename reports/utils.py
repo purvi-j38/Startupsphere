@@ -1,7 +1,8 @@
 import io
 import math
 import re
-from datetime import datetime
+from xml.sax.saxutils import escape as xml_escape
+from django.utils import timezone
 from reportlab.lib.pagesizes import letter
 from reportlab.platypus import (
     SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle,
@@ -30,10 +31,15 @@ SLATE_100 = colors.HexColor("#F1F5F9")
 SLATE_50 = colors.HexColor("#F8FAFC")
 
 
+def _esc(val):
+    return xml_escape("" if val is None else str(val))
+
+
 def _md_to_html(text):
     if not text:
         return ""
-    text = re.sub(r'###\s*(.*?)(?:\n|$)', r'<br/><b>\1</b><br/>', str(text))
+    text = _esc(text)
+    text = re.sub(r'###\s*(.*?)(?:\n|$)', r'<br/><b>\1</b><br/>', text)
     text = re.sub(r'##\s*(.*?)(?:\n|$)', r'<br/><b>\1</b><br/>', text)
     text = re.sub(r'\*\*(.*?)\*\*', r'<b>\1</b>', text)
     text = re.sub(r'^\s*[\*\-]\s*(.*?)(?:\n|$)', r'&bull;&nbsp;\1<br/>', text, flags=re.MULTILINE)
@@ -336,9 +342,9 @@ class PDFReportGenerator:
         story.append(Paragraph("&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;STARTUPSPHERE AI", cover_brand))
         story.append(Spacer(1, 26))
         story.append(Paragraph("EXECUTIVE VENTURE VALIDATION &amp; STRATEGIC BLUEPRINT", cover_eyebrow))
-        story.append(Paragraph(f"{idea.name}", cover_title))
+        story.append(Paragraph(f"{_esc(idea.name)}", cover_title))
         story.append(Paragraph(
-            f"Prepared for <b>{idea.industry}</b> &nbsp;·&nbsp; Target Market: <b>{idea.target_country}</b>",
+            f"Prepared for <b>{_esc(idea.industry)}</b> &nbsp;·&nbsp; Target Market: <b>{_esc(idea.target_country)}</b>",
             cover_sub
         ))
 
@@ -355,8 +361,8 @@ class PDFReportGenerator:
                 Paragraph("FUNDING TARGET", cover_meta_k),
             ],
             [
-                Paragraph(idea.industry, cover_meta_v),
-                Paragraph(idea.target_country, cover_meta_v),
+                Paragraph(_esc(idea.industry), cover_meta_v),
+                Paragraph(_esc(idea.target_country), cover_meta_v),
                 Paragraph(f"${idea.estimated_budget:,}", cover_meta_v),
                 Paragraph(f"${idea.funding_requirement:,}", cover_meta_v),
             ]
@@ -380,7 +386,7 @@ class PDFReportGenerator:
         # Elevator Pitch Block
         pitch_table = Table(
             [[Paragraph(f"<font color='#A78BFA' size='7.5'><b>ELEVATOR PITCH MOAT</b></font><br/><br/>"
-                        f"“{analysis.elevator_pitch}”", cover_pitch)]],
+                        f"“{_esc(analysis.elevator_pitch)}”", cover_pitch)]],
             colWidths=[504]
         )
         pitch_table.setStyle(TableStyle([
@@ -396,7 +402,7 @@ class PDFReportGenerator:
         story.append(Spacer(1, 18))
 
         story.append(Paragraph(
-            f"<font color='#64748B' size='8'>Generated {datetime.now().strftime('%B %d, %Y  ·  %H:%M UTC')}</font>",
+            f"<font color='#64748B' size='8'>Generated {timezone.now().strftime('%B %d, %Y  ·  %H:%M UTC')}</font>",
             styles['Normal']
         ))
 
@@ -418,10 +424,10 @@ class PDFReportGenerator:
         story.append(Paragraph("2×2 SWOT Analysis Structure", h1_style))
 
         swot = analysis.swot_analysis or {}
-        str_text = "<br/>".join([f"&bull; {x}" for x in swot.get('strengths', [])])
-        wek_text = "<br/>".join([f"&bull; {x}" for x in swot.get('weaknesses', [])])
-        opp_text = "<br/>".join([f"&bull; {x}" for x in swot.get('opportunities', [])])
-        thr_text = "<br/>".join([f"&bull; {x}" for x in swot.get('threats', [])])
+        str_text = "<br/>".join([f"&bull; {_esc(x)}" for x in swot.get('strengths', [])])
+        wek_text = "<br/>".join([f"&bull; {_esc(x)}" for x in swot.get('weaknesses', [])])
+        opp_text = "<br/>".join([f"&bull; {_esc(x)}" for x in swot.get('opportunities', [])])
+        thr_text = "<br/>".join([f"&bull; {_esc(x)}" for x in swot.get('threats', [])])
 
         swot_table = Table([
             [
@@ -465,7 +471,7 @@ class PDFReportGenerator:
         story.append(HorizontalMetricBar("SOM  ·  Serviceable Obtainable Market", str(mp.get('som', 'N/A')), 0.24, EMERALD))
         story.append(Spacer(1, 10))
 
-        story.append(Paragraph(f"<b>Compound Annual Growth Rate:</b> &nbsp;{mp.get('growth_rate', 'Not Set')}", body_style))
+        story.append(Paragraph(f"<b>Compound Annual Growth Rate:</b> &nbsp;{_esc(mp.get('growth_rate', 'Not Set'))}", body_style))
         story.append(Paragraph("Market Opportunity &amp; Momentum", h2_style))
         story.append(Paragraph(_md_to_html(mp.get('narrative', '')), body_style))
 
@@ -477,9 +483,9 @@ class PDFReportGenerator:
         ]]
         for c_item in (analysis.competitor_analysis or []):
             comp_rows.append([
-                Paragraph(f"<b>{c_item.get('name', 'N/A')}</b>", body_style),
-                Paragraph(c_item.get('weakness', 'N/A'), body_style),
-                Paragraph(c_item.get('differentiation', 'N/A'), body_style),
+                Paragraph(f"<b>{_esc(c_item.get('name', 'N/A'))}</b>", body_style),
+                Paragraph(_esc(c_item.get('weakness', 'N/A')), body_style),
+                Paragraph(_esc(c_item.get('differentiation', 'N/A')), body_style),
             ])
         comp_table = Table(comp_rows, colWidths=[118, 182, 204])
         comp_table.setStyle(TableStyle([
@@ -497,9 +503,9 @@ class PDFReportGenerator:
         story.append(Paragraph("CHAPTER 04  /  EXECUTION TIMELINE", ch_index_style))
         story.append(Paragraph("12-Month Execution Roadmap", h1_style))
         for idx, phase in enumerate(analysis.growth_roadmap or [], start=1):
-            story.append(Paragraph(f"PHASE 0{idx}  ·  {phase.get('phase', 'Milestone')}", h2_style))
+            story.append(Paragraph(f"PHASE 0{idx}  ·  {_esc(phase.get('phase', 'Milestone'))}", h2_style))
             for mil in phase.get('milestones', []):
-                story.append(Paragraph(f"&bull;&nbsp;&nbsp;{mil}", bullet_style))
+                story.append(Paragraph(f"&bull;&nbsp;&nbsp;{_esc(mil)}", bullet_style))
 
         story.append(PageBreak())
 
@@ -522,8 +528,8 @@ class PDFReportGenerator:
         tech_rows = []
         for cat, items in (analysis.tech_stack or {}).items():
             tech_rows.append([
-                Paragraph(f"<b>{cat.upper()}</b>", ParagraphStyle('SS_TC', parent=body_style, fontSize=8, textColor=INDIGO)),
-                Paragraph(", ".join(items), body_style),
+                Paragraph(f"<b>{_esc(cat.upper())}</b>", ParagraphStyle('SS_TC', parent=body_style, fontSize=8, textColor=INDIGO)),
+                Paragraph(_esc(", ".join(str(i) for i in items)), body_style),
             ])
         if tech_rows:
             tech_table = Table(tech_rows, colWidths=[120, 384])
@@ -596,14 +602,14 @@ class PDFReportGenerator:
             pitch_section.append(Spacer(1, 10))
 
             diag_text = (
-                f"<b>Matched Archetype:</b> {nlp_ins.get('matched_archetype', {}).get('label', 'N/A')} &nbsp;|&nbsp; "
-                f"<b>Predicted Intent:</b> {sk.get('predicted_intent', 'N/A')} &nbsp;|&nbsp; "
-                f"<b>Quality Check:</b> {sk.get('quality_label', 'N/A')}<br/>"
+                f"<b>Matched Archetype:</b> {_esc(nlp_ins.get('matched_archetype', {}).get('label', 'N/A'))} &nbsp;|&nbsp; "
+                f"<b>Predicted Intent:</b> {_esc(sk.get('predicted_intent', 'N/A'))} &nbsp;|&nbsp; "
+                f"<b>Quality Check:</b> {_esc(sk.get('quality_label', 'N/A'))}<br/>"
                 f"<b>Semantic Fit (MiniLM):</b> Problem-Solution {round(st.get('problem_solution_sim', 0) * 100)}%, "
                 f"Audience-Solution {round(st.get('audience_solution_sim', 0) * 100)}%<br/>"
                 f"<b>NLTK Metrics:</b> {nk.get('word_count', 0)} words, Readability {nk.get('flesch_reading_ease', 0)}, "
-                f"Urgency: {nk.get('problem_urgency_label', 'N/A')}<br/>"
-                f"<b>Top YAKE Keywords:</b> {', '.join(yk) or 'N/A'}"
+                f"Urgency: {_esc(nk.get('problem_urgency_label', 'N/A'))}<br/>"
+                f"<b>Top YAKE Keywords:</b> {_esc(', '.join(yk) or 'N/A')}"
             )
             pitch_section.append(Paragraph(diag_text, body_style))
 

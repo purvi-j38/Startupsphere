@@ -1,5 +1,7 @@
 from django import forms
 from django.contrib.auth.models import User
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from .models import UserProfile
 
 class UserRegistrationForm(forms.ModelForm):
@@ -15,14 +17,14 @@ class UserRegistrationForm(forms.ModelForm):
         }
 
     def clean_username(self):
-        username = self.cleaned_data.get('username')
-        if User.objects.filter(username=username).exists():
+        username = (self.cleaned_data.get('username') or '').strip()
+        if User.objects.filter(username__iexact=username).exists():
             raise forms.ValidationError("This username is already taken.")
         return username
 
     def clean_email(self):
-        email = self.cleaned_data.get('email')
-        if User.objects.filter(email=email).exists():
+        email = (self.cleaned_data.get('email') or '').strip().lower()
+        if User.objects.filter(email__iexact=email).exists():
             raise forms.ValidationError("This email is already registered.")
         return email
 
@@ -33,6 +35,16 @@ class UserRegistrationForm(forms.ModelForm):
 
         if password and confirm_password and password != confirm_password:
             self.add_error('confirm_password', "Passwords do not match.")
+
+        if password:
+            temp_user = User(
+                username=cleaned_data.get("username") or "",
+                email=cleaned_data.get("email") or "",
+            )
+            try:
+                validate_password(password, user=temp_user)
+            except DjangoValidationError as exc:
+                self.add_error('password', exc)
         return cleaned_data
 
 
@@ -45,6 +57,11 @@ class UserForm(forms.ModelForm):
             'last_name': forms.TextInput(attrs={'class': 'form-control form-glass-input'}),
             'email': forms.EmailInput(attrs={'class': 'form-control form-glass-input', 'readonly': 'readonly'}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Server-side enforcement so DevTools cannot alter the email field
+        self.fields['email'].disabled = True
 
 
 class UserProfileForm(forms.ModelForm):
@@ -61,7 +78,4 @@ class PasswordForgotForm(forms.Form):
     email = forms.EmailField(widget=forms.EmailInput(attrs={'class': 'form-control form-glass-input', 'placeholder': 'Email address'}))
 
     def clean_email(self):
-        email = self.cleaned_data.get('email')
-        if not User.objects.filter(email=email).exists():
-            raise forms.ValidationError("No account found registered under this email address.")
-        return email
+        return (self.cleaned_data.get('email') or '').strip().lower()

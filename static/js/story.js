@@ -94,17 +94,5 @@
         counters.forEach((c) => cObs.observe(c));
     }
 
-    // 6. Report Markdown Prose Formatter
-    document.querySelectorAll('.rich-prose[data-md="true"]').forEach((el) => {
-        let html = el.innerHTML;
-        html = html.replace(/(?:^|<br\s*\/?>)\s*###\s*(.*?)(?=<br\s*\/?>|$)/gi, '<h4>$1</h4>');
-        html = html.replace(/(?:^|<br\s*\/?>)\s*##\s*(.*?)(?=<br\s*\/?>|$)/gi, '<h4>$1</h4>');
-        html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-        html = html.replace(/(?:^|<br\s*\/?>)\s*[\*\-]\s+(.*?)(?=<br\s*\/?>|$)/g, '<li>$1</li>');
-        html = html.replace(/(<li>.*?<\/li>)(?:\s*<br\s*\/?>\s*)*(?=<li>)/gs, '$1');
-        html = html.replace(/(<li>.*?<\/li>)+/gs, '<ul>$&</ul>');
-        html = html.replace(/(?:<br\s*\/?>\s*)+(<\/?(?:h4|ul|li)>)/gi, '$1');
-        html = html.replace(/(<\/(?:h4|ul)>)(?:\s*<br\s*\/?>)+/gi, '$1');
-        el.innerHTML = html;
-    });
+    // 6. Report markdown formatting is now handled server-side via the `render_md` template filter.
 })();

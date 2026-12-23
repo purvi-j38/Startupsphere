@@ -25,6 +25,12 @@
                     <form id="submissionForm" method="post" action="{% url 'startup:submit' %}" novalidate>
                         {% csrf_token %}
 
+                        {% if form.non_field_errors %}
+                            <div class="alert py-2 px-3 mb-4 small" style="background:rgba(251,113,133,0.12);border:1px solid rgba(251,113,133,0.35);color:#fda4af;border-radius:10px;">
+                                {{ form.non_field_errors.as_text }}
+                            </div>
+                        {% endif %}
+
                         <div class="d-flex align-items-center justify-content-between pb-2 mb-4">
                             <div class="mono-label text-accent">01 / Base Target Matrix</div>
                             <span class="tag-outline">REQUIRED</span>
@@ -35,12 +41,14 @@
                                 <div class="field-stack mb-0">
                                     <label class="form-label">Startup Name / Working Title</label>
                                     {{ form.name }}
+                                    {% if form.name.errors %}<div class="inline-error-msg">{{ form.name.errors.as_text }}</div>{% endif %}
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <div class="field-stack mb-0">
                                     <label class="form-label">Industry Category</label>
                                     {{ form.industry }}
+                                    {% if form.industry.errors %}<div class="inline-error-msg">{{ form.industry.errors.as_text }}</div>{% endif %}
                                     <datalist id="industry-list">
                                         <option value="SaaS & Cloud Computing">
                                         <option value="FinTech & Blockchain">
@@ -51,22 +59,39 @@
                                     </datalist>
                                 </div>
                             </div>
+                            <div class="col-md-6">
+                                <div class="field-stack mb-0">
+                                    <label class="form-label">Business Area / Venture Type</label>
+                                    {{ form.venture_type }}
+                                    {% if form.venture_type.errors %}<div class="inline-error-msg">{{ form.venture_type.errors.as_text }}</div>{% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="field-stack mb-0">
+                                    <label class="form-label">Local Area / Catchment (Optional)</label>
+                                    {{ form.location_area }}
+                                    {% if form.location_area.errors %}<div class="inline-error-msg">{{ form.location_area.errors.as_text }}</div>{% endif %}
+                                </div>
+                            </div>
                             <div class="col-md-4">
                                 <div class="field-stack mb-0">
                                     <label class="form-label">Target Country</label>
                                     {{ form.target_country }}
+                                    {% if form.target_country.errors %}<div class="inline-error-msg">{{ form.target_country.errors.as_text }}</div>{% endif %}
                                 </div>
                             </div>
                             <div class="col-md-4">
                                 <div class="field-stack mb-0">
                                     <label class="form-label">Operational Budget (USD)</label>
                                     {{ form.estimated_budget }}
+                                    {% if form.estimated_budget.errors %}<div class="inline-error-msg">{{ form.estimated_budget.errors.as_text }}</div>{% endif %}
                                 </div>
                             </div>
                             <div class="col-md-4">
                                 <div class="field-stack mb-0">
                                     <label class="form-label">Target Funding (USD)</label>
                                     {{ form.funding_requirement }}
+                                    {% if form.funding_requirement.errors %}<div class="inline-error-msg">{{ form.funding_requirement.errors.as_text }}</div>{% endif %}
                                 </div>
                             </div>
                         </div>
@@ -79,21 +104,25 @@
                         <div class="field-stack">
                             <label class="form-label">Core Solution &amp; Idea Description</label>
                             {{ form.description }}
+                            {% if form.description.errors %}<div class="inline-error-msg">{{ form.description.errors.as_text }}</div>{% endif %}
                         </div>
 
                         <div class="field-stack">
                             <label class="form-label">Problem Statement</label>
                             {{ form.problem_statement }}
+                            {% if form.problem_statement.errors %}<div class="inline-error-msg">{{ form.problem_statement.errors.as_text }}</div>{% endif %}
                         </div>
 
                         <div class="field-stack">
                             <label class="form-label">Target Demographics / Buyer Persona</label>
                             {{ form.target_audience }}
+                            {% if form.target_audience.errors %}<div class="inline-error-msg">{{ form.target_audience.errors.as_text }}</div>{% endif %}
                         </div>
 
                         <div class="field-stack mb-4">
                             <label class="form-label">Additional Strategic Guidelines (Optional)</label>
                             {{ form.additional_notes }}
+                            {% if form.additional_notes.errors %}<div class="inline-error-msg">{{ form.additional_notes.errors.as_text }}</div>{% endif %}
                         </div>
 
                         <div class="d-flex justify-content-end gap-3 pt-4">
@@ -140,51 +169,79 @@
 
 {% block extra_js %}
 <script>
-    document.getElementById('submissionForm').addEventListener('submit', function(e) {
-        // Custom dark inline validation instead of ugly white browser bubbles
-        this.querySelectorAll('.inline-error-msg').forEach((el) => el.remove());
-        this.querySelectorAll('.field-invalid').forEach((el) => el.classList.remove('field-invalid'));
+    (function() {
+        let activeTimer = null;
+        let activeModal = null;
 
-        let firstInvalid = null;
-        this.querySelectorAll('input[required], textarea[required], select[required]').forEach((field) => {
-            if (!String(field.value || '').trim()) {
-                field.classList.add('field-invalid');
-                const msg = document.createElement('div');
-                msg.className = 'inline-error-msg';
-                msg.textContent = 'This field is required.';
-                field.insertAdjacentElement('afterend', msg);
-                if (!firstInvalid) firstInvalid = field;
+        window.addEventListener('pageshow', function() {
+            if (activeTimer) {
+                clearInterval(activeTimer);
+                activeTimer = null;
             }
+            if (activeModal) {
+                activeModal.hide();
+            }
+            document.body.classList.remove('modal-open');
+            document.querySelectorAll('.modal-backdrop').forEach((el) => el.remove());
         });
 
-        if (firstInvalid) {
-            e.preventDefault();
-            firstInvalid.focus({ preventScroll: false });
-            return;
-        }
+        document.getElementById('submissionForm').addEventListener('submit', function(e) {
+            this.querySelectorAll('.inline-error-msg[data-client="1"]').forEach((el) => el.remove());
+            this.querySelectorAll('.field-invalid').forEach((el) => el.classList.remove('field-invalid'));
 
-        const loadingModal = new bootstrap.Modal(document.getElementById('loadingModal'));
-        loadingModal.show();
-
-        const steps = ['status-1', 'status-2', 'status-3', 'status-4'];
-        let i = 0;
-        const timer = setInterval(() => {
-            const cur = document.getElementById(steps[i]);
-            if (cur) {
-                cur.className = 'text-success mb-2';
-                cur.querySelector('i').className = 'bi bi-check-circle-fill me-2';
-            }
-            i++;
-            if (i < steps.length) {
-                const nxt = document.getElementById(steps[i]);
-                if (nxt) {
-                    nxt.className = 'text-accent' + (i < 3 ? ' mb-2' : '');
-                    nxt.querySelector('i').className = 'bi bi-circle-fill me-2';
+            let firstInvalid = null;
+            this.querySelectorAll('input[required], textarea[required], select[required]').forEach((field) => {
+                const rawVal = String(field.value || '').trim();
+                let errText = '';
+                if (!rawVal) {
+                    errText = 'This field is required.';
+                } else if (field.type === 'number') {
+                    const num = Number(rawVal);
+                    if (!Number.isFinite(num) || num < 0) {
+                        errText = 'Please enter a valid non-negative number.';
+                    }
                 }
-            } else {
-                clearInterval(timer);
+                if (errText) {
+                    field.classList.add('field-invalid');
+                    const msg = document.createElement('div');
+                    msg.className = 'inline-error-msg';
+                    msg.dataset.client = '1';
+                    msg.textContent = errText;
+                    field.insertAdjacentElement('afterend', msg);
+                    if (!firstInvalid) firstInvalid = field;
+                }
+            });
+
+            if (firstInvalid) {
+                e.preventDefault();
+                firstInvalid.focus({ preventScroll: false });
+                return;
             }
-        }, 1200);
-    });
+
+            activeModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('loadingModal'));
+            activeModal.show();
+
+            const steps = ['status-1', 'status-2', 'status-3', 'status-4'];
+            let i = 0;
+            activeTimer = setInterval(() => {
+                const cur = document.getElementById(steps[i]);
+                if (cur) {
+                    cur.className = 'text-success mb-2';
+                    cur.querySelector('i').className = 'bi bi-check-circle-fill me-2';
+                }
+                i++;
+                if (i < steps.length) {
+                    const nxt = document.getElementById(steps[i]);
+                    if (nxt) {
+                        nxt.className = 'text-accent' + (i < 3 ? ' mb-2' : '');
+                        nxt.querySelector('i').className = 'bi bi-circle-fill me-2';
+                    }
+                } else {
+                    clearInterval(activeTimer);
+                    activeTimer = null;
+                }
+            }, 1200);
+        });
+    })();
 </script>
 {% endblock %}

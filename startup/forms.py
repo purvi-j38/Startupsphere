@@ -5,7 +5,7 @@ class StartupIdeaForm(forms.ModelForm):
     class Meta:
         model = StartupIdea
         fields = [
-            'name', 'industry', 'target_country', 'estimated_budget', 
+            'name', 'industry', 'venture_type', 'location_area', 'target_country', 'estimated_budget', 
             'funding_requirement', 'description', 'problem_statement', 
             'target_audience', 'additional_notes'
         ]
@@ -17,9 +17,17 @@ class StartupIdeaForm(forms.ModelForm):
             }),
             'industry': forms.TextInput(attrs={
                 'class': 'form-control form-glass-input', 
-                'placeholder': 'e.g., FinTech, SaaS, EdTech, Healthcare',
+                'placeholder': 'e.g., FinTech, SaaS, Cafe, HealthTech',
                 'list': 'industry-list',
                 'required': 'required'
+            }),
+            'venture_type': forms.Select(attrs={
+                'class': 'form-select form-glass-input',
+                'required': 'required'
+            }),
+            'location_area': forms.TextInput(attrs={
+                'class': 'form-control form-glass-input',
+                'placeholder': 'e.g., Bandra West Mumbai, Tier-2 Gujarat (optional)'
             }),
             'target_country': forms.TextInput(attrs={
                 'class': 'form-control form-glass-input', 

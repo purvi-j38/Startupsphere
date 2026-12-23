@@ -188,14 +188,18 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{{ industry_labels|json_script:"industry-labels-data" }}
+{{ industry_counts|json_script:"industry-counts-data" }}
+{{ progression_labels|json_script:"progression-labels-data" }}
+{{ progression_scores|json_script:"progression-scores-data" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <script>
     (function() {
         const tickColor = '#98A4BE';
         const gridColor = 'rgba(155, 184, 255, 0.08)';
 
-        const indLabels = {{ industry_labels|safe }};
-        const indData = {{ industry_counts|safe }};
+        const indLabels = JSON.parse(document.getElementById('industry-labels-data').textContent || '[]');
+        const indData = JSON.parse(document.getElementById('industry-counts-data').textContent || '[]');
         if (indLabels.length > 0) {
             new Chart(document.getElementById('industryDistributionChart'), {
                 type: 'doughnut',
@@ -225,8 +229,8 @@
             document.getElementById('indChartEmpty').classList.remove('d-none');
         }
 
-        const progLabels = {{ progression_labels|safe }};
-        const progScores = {{ progression_scores|safe }};
+        const progLabels = JSON.parse(document.getElementById('progression-labels-data').textContent || '[]');
+        const progScores = JSON.parse(document.getElementById('progression-scores-data').textContent || '[]');
         if (progLabels.length > 0) {
             const ctx = document.getElementById('scoreProgressionChart').getContext('2d');
             const grad = ctx.createLinearGradient(0, 0, 0, 240);
