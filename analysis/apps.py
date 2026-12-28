@@ -19,7 +19,7 @@ class AnalysisConfig(AppConfig):
         skip_cmds = (
             "makemigrations", "migrate", "collectstatic", "test",
             "shell", "check", "dbshell", "dumpdata", "loaddata",
-            "createsuperuser", "showmigrations",
+            "createsuperuser", "showmigrations", "help", "cleanup_expired_data",
         )
         if any(cmd in argv_str for cmd in skip_cmds):
             return

@@ -24,7 +24,7 @@ StartupSphere AI is a full-stack venture validation platform built with Django, 
     - **scikit-learn** — domain, intent, and input-quality/spam classification
     - **Gensim** — submission-grounded LDA topic extraction & LSI taxonomy similarity
     - **YAKE** — unsupervised keyword & keyphrase extraction
-    - **Sentence Transformers** (`all-MiniLM-L6-v2`) — semantic fit scoring and workspace overlap detection
+    - **FastEmbed ONNX** (`sentence-transformers/all-MiniLM-L6-v2`) — lightweight local ONNX semantic embeddings (no PyTorch) for fit scoring and workspace overlap detection
   - **Google Gemini API Enrichment** — Structured Pydantic-validated strategic analysis (verdict rubric, SWOT, TAM/SAM/SOM estimates, competitors, pricing, MVP steps, tech stack, 12-month roadmap, risks, pitching guide, and pivot ideas), optionally enriched with Google Search Grounding.
 - **Persistent MySQL Caching** — 7-day validated response cache (`GeminiAnalysisCache`) to avoid redundant API calls.
 - **Interactive Dashboard & Archive** — KPI tracking, Chart.js analytics, search/filter with pagination, and report bookmarks.
@@ -37,7 +37,7 @@ StartupSphere AI is a full-stack venture validation platform built with Django, 
 
 - **Backend:** Python 3.11, Django 5, Gunicorn, WhiteNoise
 - **Database:** MySQL / TiDB Cloud / Aiven via PyMySQL (TLS verified)
-- **NLP & AI:** spaCy, NLTK, scikit-learn, Gensim, YAKE, Sentence Transformers (CPU PyTorch), Google Gemini API (`google-genai`), Pydantic v2
+- **NLP & AI:** spaCy, NLTK, scikit-learn, Gensim, YAKE, FastEmbed ONNX Runtime (`all-MiniLM-L6-v2`), Google Gemini API (`google-genai`), Pydantic v2
 - **Frontend:** HTML5, CSS3, Bootstrap 5, Bootstrap Icons, Chart.js, JavaScript
 - **PDF Reporting:** ReportLab
 
