@@ -1,12 +1,12 @@
 """
 Thread-safe lazy model loader for StartupSphere's NLP libraries:
-spaCy, NLTK, scikit-learn, Gensim, YAKE, and Sentence Transformers.
+spaCy, NLTK, scikit-learn, Gensim, YAKE, and FastEmbed ONNX (all-MiniLM-L6-v2).
 """
 
 import logging
 import os
 import threading
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Iterable, Optional
 
 from .corpus import (
     STARTUP_ARCHETYPES,
@@ -20,6 +20,45 @@ logger = logging.getLogger(__name__)
 _LOCK = threading.RLock()
 _CACHE: Dict[str, Any] = {}
 _PREWARM_STARTED = False
+_EMBEDDING_MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
+_EMBEDDING_DIM = 384
+
+
+class _FastEmbedAdapter:
+    """
+    Lightweight ONNX Runtime wrapper over FastEmbed's all-MiniLM-L6-v2 that matches
+    the `.encode(texts, normalize_embeddings=True)` interface without PyTorch.
+    """
+
+    def __init__(self, model: Any, batch_size: int = 16):
+        self._model = model
+        self._batch_size = max(1, int(batch_size))
+        self._encode_lock = threading.Lock()
+
+    def encode(self, sentences: Iterable[str], normalize_embeddings: bool = True):
+        import numpy as np
+
+        if isinstance(sentences, str):
+            docs = [sentences]
+        else:
+            docs = ["" if s is None else str(s) for s in sentences]
+
+        if not docs:
+            return np.empty((0, _EMBEDDING_DIM), dtype=np.float32)
+
+        with self._encode_lock:
+            vectors = list(self._model.embed(docs, batch_size=self._batch_size))
+
+        arr = np.asarray(vectors, dtype=np.float32)
+        if arr.ndim == 1:
+            arr = arr.reshape(1, -1)
+
+        if normalize_embeddings:
+            norms = np.linalg.norm(arr, axis=1, keepdims=True)
+            safe_norms = np.where(norms > 1e-12, norms, 1.0)
+            arr = arr / safe_norms
+
+        return arr
 
 
 def prewarm_nlp_models() -> None:
@@ -82,19 +121,23 @@ def ensure_nltk_ready() -> bool:
                 ("sentiment/vader_lexicon", "vader_lexicon"),
             ]
             offline = os.getenv("NLTK_OFFLINE", "").lower() in ("1", "true", "yes")
+            all_present = True
             for path, pkg in resources:
                 try:
                     nltk.data.find(path)
                 except LookupError:
                     if offline:
                         logger.warning(f"NLTK package '{pkg}' missing while NLTK_OFFLINE=1.")
+                        all_present = False
                         continue
                     try:
                         nltk.download(pkg, quiet=True)
+                        nltk.data.find(path)
                     except Exception as dl_exc:
                         logger.warning(f"Could not download NLTK package '{pkg}': {dl_exc}")
-            _CACHE["nltk_ready"] = True
-            return True
+                        all_present = False
+            _CACHE["nltk_ready"] = all_present
+            return all_present
         except Exception as exc:
             logger.warning(f"NLTK initialization failed: {exc}")
             _CACHE["nltk_ready"] = False
@@ -104,7 +147,7 @@ def ensure_nltk_ready() -> bool:
 def get_sklearn_models() -> Optional[Dict[str, Any]]:
     """
     Train and cache scikit-learn classification models:
-    - Uses dense SentenceTransformer embeddings + LogisticRegression when available
+    - Uses dense FastEmbed MiniLM ONNX embeddings + LogisticRegression when available
       for far stronger generalization on unseen/paraphrased real-world startup text.
     - Automatically falls back to TF-IDF + LogisticRegression if embeddings are unavailable.
     """
@@ -228,27 +271,46 @@ def get_gensim_assets() -> Optional[Dict[str, Any]]:
 
 
 def get_sentence_transformer():
-    """Load SentenceTransformer ('all-MiniLM-L6-v2') and precompute archetype embeddings."""
+    """Load all-MiniLM-L6-v2 via FastEmbed (ONNX Runtime, no PyTorch) and precompute archetype embeddings."""
     if "st_bundle" in _CACHE:
         return _CACHE["st_bundle"]
     with _LOCK:
         if "st_bundle" in _CACHE:
             return _CACHE["st_bundle"]
         try:
-            from sentence_transformers import SentenceTransformer
+            from fastembed import TextEmbedding
 
-            model = SentenceTransformer("all-MiniLM-L6-v2")
+            cache_dir = os.getenv("FASTEMBED_CACHE_PATH", "").strip() or None
+            offline = (
+                os.getenv("FASTEMBED_OFFLINE", "").strip().lower() in ("1", "true", "yes")
+                or os.getenv("HF_HUB_OFFLINE", "").strip().lower() in ("1", "true", "yes")
+            )
+            threads = max(1, int(os.getenv("FASTEMBED_THREADS", "1")))
+            batch_size = max(1, int(os.getenv("FASTEMBED_BATCH_SIZE", "16")))
+
+            raw_model = TextEmbedding(
+                model_name=_EMBEDDING_MODEL_NAME,
+                cache_dir=cache_dir,
+                threads=threads,
+                providers=["CPUExecutionProvider"],
+                cuda=False,
+                local_files_only=offline,
+                enable_cpu_mem_arena=False,
+            )
+            model = _FastEmbedAdapter(raw_model, batch_size=batch_size)
             arch_texts = [
                 f"{arch['label']}: {arch['description']}" for arch in STARTUP_ARCHETYPES
             ]
             arch_embeddings = model.encode(arch_texts, normalize_embeddings=True)
             bundle = {
+                "backend": "fastembed_onnx",
+                "model_name": _EMBEDDING_MODEL_NAME,
                 "model": model,
                 "archetype_embeddings": arch_embeddings,
             }
             _CACHE["st_bundle"] = bundle
             return bundle
         except Exception as exc:
-            logger.warning(f"SentenceTransformer load failed: {exc}")
+            logger.warning(f"FastEmbed MiniLM load failed: {exc}")
             _CACHE["st_bundle"] = None
             return None

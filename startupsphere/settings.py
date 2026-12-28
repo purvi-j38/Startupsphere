@@ -46,8 +46,13 @@ _space_host = os.getenv("SPACE_HOST", "").strip()
 ON_HF_SPACES = bool(_space_host or os.getenv("SPACE_ID", "").strip())
 if _space_host and _space_host not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append(_space_host)
-if ON_HF_SPACES:
-    # Ensure container health checks on localhost/127.0.0.1 never fail with 400 DisallowedHost
+
+_render_host = os.getenv("RENDER_EXTERNAL_HOSTNAME", "").strip()
+if _render_host and _render_host not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(_render_host)
+
+# Ensure container health checks on loopback never fail with 400 DisallowedHost
+if ON_HF_SPACES or _render_host:
     for _local_host in ("127.0.0.1", "localhost"):
         if _local_host not in ALLOWED_HOSTS:
             ALLOWED_HOSTS.append(_local_host)
@@ -78,6 +83,10 @@ if _space_host:
     _space_origin = f"https://{_space_host}"
     if _space_origin not in CSRF_TRUSTED_ORIGINS:
         CSRF_TRUSTED_ORIGINS.append(_space_origin)
+if _render_host:
+    _render_origin = f"https://{_render_host}"
+    if _render_origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(_render_origin)
 
 # Optional canonical base URL for password reset links (prevents Host header poisoning)
 SITE_URL = os.getenv("SITE_URL", "").rstrip("/")

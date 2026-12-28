@@ -31,6 +31,7 @@ backups/
 .vscode/
 .idea/
 
-# OS
+# Caches & OS
+.cache/
 .DS_Store
 Thumbs.db

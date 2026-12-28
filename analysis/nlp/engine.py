@@ -768,6 +768,7 @@ class StartupNLPEngine:
 
         return {
             "available": True,
+            "backend": bundle.get("backend", "fastembed_onnx"),
             "problem_solution_sim": round(ps_sim, 4),
             "problem_solution_label": StartupNLPEngine._sim_label(ps_sim),
             "audience_solution_sim": round(as_sim, 4),
