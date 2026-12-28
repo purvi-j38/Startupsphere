@@ -1,21 +1,28 @@
 """
-StartupNLPEngine: Genuine multi-library local NLP validation engine for StartupSphere.
+StartupNLPEngine: Genuine multi-library local NLP diagnostics engine for StartupSphere.
 
 Libraries integrated:
-1. spaCy               -> NER, POS tagging, lemmatization, dependency/noun-chunk parsing
-2. NLTK                -> Tokenization, Porter stemming, VADER sentiment, readability/text analysis
-3. scikit-learn        -> Industry categorization, intent classification, spam/quality detection
-4. Gensim              -> LDA topic modeling, TF-IDF/LSI document similarity against archetypes
-5. YAKE                -> Automatic unsupervised keyword & keyphrase extraction
+1. spaCy                 -> NER, POS tagging, lemmatization, noun-chunk parsing
+2. NLTK                  -> Tokenization, Porter stemming, VADER sentiment, Flesch readability
+3. scikit-learn          -> Seed taxonomy domain classification, intent classification, quality/spam detection
+4. Gensim                -> Submission-grounded LDA topic modeling & LSI taxonomy similarity
+5. YAKE                  -> Unsupervised keyword & keyphrase extraction (deduplicated)
 6. Sentence Transformers -> Semantic embeddings, Problem-Solution Fit, Audience Fit,
-                           Archetype matching, and DB-level duplicate/novelty detection
+                            taxonomy similarity, and internal DB novelty/overlap detection
+
+IMPORTANT INTEGRITY GUARANTEE:
+This engine NEVER fabricates market sizing (TAM/SAM/SOM), CAGR, competitors, unit economics,
+revenue projections, success probabilities, risk scores/10, investor lists, brand names,
+taglines, tech stacks, or roadmaps. Generative strategic fields are populated ONLY by live
+AI enrichment (Gemini). When Gemini is unavailable or skipped, those fields stay honestly
+empty / "Not assessed".
 """
 
 import logging
 import math
 import re
 from collections import Counter
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from .corpus import STARTUP_ARCHETYPES
 from .models_loader import (
@@ -30,23 +37,30 @@ logger = logging.getLogger(__name__)
 
 _ARCH_BY_KEY = {arch["key"]: arch for arch in STARTUP_ARCHETYPES}
 
+_WORD_STOP = {
+    "the", "and", "for", "with", "that", "this", "from", "are", "was", "were",
+    "have", "has", "had", "not", "but", "our", "your", "their", "its", "into",
+    "will", "can", "also", "more", "most", "such", "than", "then", "them",
+    "they", "you", "who", "all", "any", "per", "via", "about", "over", "each",
+    "using", "use", "used", "through", "across", "within", "without", "help",
+    "helps", "helping", "make", "making", "build", "building", "built",
+}
+
 
 class StartupNLPEngine:
-    """Runs local NLP analysis over a StartupIdea instance."""
+    """Runs local NLP diagnostics over a StartupIdea instance with zero fabricated market claims."""
 
     @staticmethod
-    def analyze(idea, existing_ideas: List[Dict[str, Any]] = None) -> Dict[str, Any]:
-        """
-        Execute the full 6-library NLP pipeline on a StartupIdea model object
-        (or any object with name, industry, target_country, estimated_budget,
-        funding_requirement, description, problem_statement, target_audience,
-        additional_notes attributes).
-        """
+    def analyze(idea, existing_ideas: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
         name = (getattr(idea, "name", "") or "").strip()
         industry = (getattr(idea, "industry", "") or "").strip()
-        country = (getattr(idea, "target_country", "") or "Global").strip()
+        venture_type = (getattr(idea, "venture_type", "software") or "software").strip().lower()
+        location_area = (getattr(idea, "location_area", "") or "").strip()
+        country = (getattr(idea, "target_country", "") or "").strip()
         budget = int(getattr(idea, "estimated_budget", 0) or 0)
         funding = int(getattr(idea, "funding_requirement", 0) or 0)
+        currency = (getattr(idea, "currency", "USD") or "USD").strip().upper()
+        currency_symbol = getattr(idea, "currency_symbol", "$") or "$"
         description = (getattr(idea, "description", "") or "").strip()
         problem = (getattr(idea, "problem_statement", "") or "").strip()
         audience = (getattr(idea, "target_audience", "") or "").strip()
@@ -55,7 +69,6 @@ class StartupNLPEngine:
         full_text = ". ".join(p.rstrip(".") for p in [name, industry, description, problem, audience, notes] if p)
         core_pitch_text = ". ".join(p.rstrip(".") for p in [description, problem, audience] if p)
 
-        # Fetch existing startups for semantic duplicate/novelty check if not passed
         if existing_ideas is None:
             existing_ideas = StartupNLPEngine._fetch_existing_ideas(idea)
 
@@ -68,30 +81,31 @@ class StartupNLPEngine:
         # 3. YAKE keyword extraction
         yake_res = StartupNLPEngine._run_yake(full_text, problem, description)
 
-        # 4. scikit-learn classification (category, intent, spam/quality)
+        # 4. scikit-learn classification (seed taxonomy, intent, spam/quality)
         sklearn_res = StartupNLPEngine._run_sklearn(full_text, core_pitch_text, industry)
 
-        # 5. Gensim topic modeling & LSI document similarity
+        # 5. Gensim submission-grounded topics & LSI taxonomy similarity
         gensim_res = StartupNLPEngine._run_gensim(full_text)
 
-        # 6. Sentence Transformers semantic similarity & novelty check
+        # 6. Sentence Transformers semantic similarity & DB novelty check
         st_res = StartupNLPEngine._run_sentence_transformers(
             description, problem, audience, full_text, existing_ideas
         )
 
-        # Select primary archetype using ensemble vote (Sentence Transformers + scikit-learn + Gensim)
+        # Ensemble taxonomy match (domain hint for Gemini & NLP telemetry only)
         matched_key, match_confidence, ensemble_scores = StartupNLPEngine._select_archetype(
             industry, sklearn_res, gensim_res, st_res
         )
         archetype = _ARCH_BY_KEY.get(matched_key, STARTUP_ARCHETYPES[0])
 
-        # Compute transparent, deterministic Viability Score (0-100)
+        # Compute transparent Input Clarity & Fit Score (0–100) — NOT market viability
         score, score_breakdown = StartupNLPEngine._compute_score(
             problem=problem,
             description=description,
             audience=audience,
             budget=budget,
             funding=funding,
+            venture_type=venture_type,
             spacy_res=spacy_res,
             nltk_res=nltk_res,
             sklearn_res=sklearn_res,
@@ -99,211 +113,142 @@ class StartupNLPEngine:
             match_confidence=match_confidence,
         )
 
-        # Top keywords helper
         top_keywords = [kw["keyword"] for kw in yake_res["keywords"][:8]]
-        primary_kw = top_keywords[0] if top_keywords else (industry or "solutions")
-        secondary_kw = top_keywords[1] if len(top_keywords) > 1 else archetype["label"]
-
-        # Dynamic SWOT augmented with NLP signals
-        swot = StartupNLPEngine._build_swot(
-            archetype, country, budget, funding, nltk_res, sklearn_res, st_res, top_keywords
-        )
-
-        # Dynamic competitors
-        competitors = StartupNLPEngine._build_competitors(archetype, st_res, country)
-
-        # Dynamic financial projections scaled realistically to user budget/funding
-        investment_req = StartupNLPEngine._build_financials(
-            archetype, budget, funding, score
-        )
-
-        # Dynamic business names & taglines
-        business_names = StartupNLPEngine._generate_business_names(name, primary_kw, archetype)
-        taglines = [
-            tpl.format(keyword=primary_kw.title() if len(primary_kw) <= 22 else primary_kw[:22].title())
-            for tpl in archetype["tagline_templates"]
-        ]
-
-        # Risk & Success Probability derived from actual score + signals
-        risk_score = max(1, min(10, round((100 - score) / 10)))
-        success_prob = max(15, min(92, round(score * 0.88)))
-
-        # Narrative sections grounded in actual NLP outputs
         entities_summary = (
             ", ".join(f"{e['text']} ({e['label']})" for e in spacy_res["entities"][:6])
             if spacy_res["entities"]
-            else "No specific named organizations, locations, or monetary entities detected"
+            else "None detected"
         )
         topics_summary = (
             "; ".join(t["label"] for t in gensim_res["topics"][:3])
             if gensim_res["topics"]
-            else "General startup concept"
+            else "Insufficient text for multi-topic extraction"
         )
-
-        problem_analysis = (
-            f"### Problem-Solution Fit Analysis (NLP-Verified)\n"
-            f"**Semantic Alignment Score**: {round(st_res['problem_solution_sim'] * 100)}% "
-            f"({st_res['problem_solution_label']}) between your problem statement and proposed solution.\n"
-            f"**Problem Urgency (NLTK VADER Sentiment)**: Compound score `{nltk_res['problem_sentiment']['compound']}` "
-            f"({nltk_res['problem_urgency_label']}). Strong pain points typically express clear friction or negative operational impact.\n"
-            f"**Core Problem Concepts (YAKE & spaCy Lemmas)**: {', '.join(yake_res['problem_keywords'][:5]) or ', '.join(spacy_res['top_lemmas'][:5]) or 'N/A'}.\n"
-            f"The stated problem — *\"{problem[:260]}\"* — maps closely to the **{archetype['label']}** domain "
-            f"(ensemble confidence: {round(match_confidence * 100)}%)."
-        )
-
         audience_entities = (
             ", ".join(spacy_res["audience_phrases"][:5])
             if spacy_res["audience_phrases"]
-            else "general target users"
+            else "No specific noun-phrase segments detected"
         )
+
+        # Honest, data-only NLP diagnostic prose (no fake market facts!)
+        problem_analysis = (
+            f"### Problem-Solution Diagnostics (Local NLP)\n"
+            f"**Semantic Alignment (MiniLM)**: {round(st_res['problem_solution_sim'] * 100)}% "
+            f"({st_res['problem_solution_label']}) between your stated problem and solution.\n"
+            f"**Problem Urgency (NLTK VADER)**: Compound `{nltk_res['problem_sentiment']['compound']}` "
+            f"({nltk_res['problem_urgency_label']}).\n"
+            f"**Problem Keyphrases (YAKE)**: {', '.join(yake_res['problem_keywords'][:5]) or 'None extracted'}.\n"
+            f"**Action Verbs (spaCy)**: {', '.join(spacy_res['problem_verbs'][:5]) or 'None extracted'}."
+        )
+
+        loc_note = f"{location_area}, {country}".strip(", ") if location_area else (country or "Unspecified")
         audience_analysis = (
-            f"### Customer Persona & Alignment Analysis\n"
-            f"**Audience-Solution Fit Score**: {round(st_res['audience_solution_sim'] * 100)}% "
+            f"### Audience Input Diagnostics (Local NLP)\n"
+            f"**Audience-Solution Alignment (MiniLM)**: {round(st_res['audience_solution_sim'] * 100)}% "
             f"({st_res['audience_solution_label']}).\n"
-            f"**Detected Target Segments (spaCy Noun Chunks)**: {audience_entities}.\n"
-            f"**Archetype Benchmark Segments**: {', '.join(archetype['segmentation'])}.\n"
-            f"**Market Context**: Tailored for **{country}**. "
-            f"{'Strong audience specificity detected.' if len(spacy_res['audience_phrases']) >= 2 else 'Consider narrowing your target persona with specific demographics, roles, or industry verticals.'}"
+            f"**Extracted Buyer Phrases (spaCy)**: {audience_entities}.\n"
+            f"**Target Geography Provided**: {loc_note}."
         )
 
-        market_potential = {
-            "tam": archetype["tam"],
-            "sam": archetype["sam"],
-            "som": archetype["som"],
-            "growth_rate": archetype["growth_rate"],
-            "segmentation": archetype["segmentation"],
-            "narrative": (
-                f"### Market Opportunity & NLP Topic Positioning\n"
-                f"**Classified Industry Archetype**: {archetype['label']} "
-                f"(scikit-learn: `{sklearn_res['predicted_category']}` at {round(sklearn_res['category_confidence'] * 100)}%, "
-                f"Intent: `{sklearn_res['predicted_intent']}`).\n"
-                f"**Gensim Latent Themes**: {topics_summary}.\n"
-                f"**Top Market Keywords (YAKE)**: {', '.join(top_keywords[:6]) or 'N/A'}.\n"
-                f"**Named Entities Found (spaCy NER)**: {entities_summary}.\n"
-                f"In **{country}**, the {archetype['label']} segment shows an estimated CAGR of {archetype['growth_rate']} "
-                f"with a serviceable addressable market of {archetype['sam']}."
-            ),
-        }
+        # Real internal DB similarity matches only (computed diffs, zero canned advice!)
+        competitors = StartupNLPEngine._build_internal_overlap_list(st_res, full_text)
 
-        ue = archetype["unit_economics"]
-        revenue_model = (
-            f"### Business Model & Unit Economics ({archetype['label']})\n"
-            f"**Recommended Revenue Model**: {archetype['revenue_model']}\n"
-            f"**Detected Business Intent (scikit-learn)**: {sklearn_res['predicted_intent']} "
-            f"({round(sklearn_res['intent_confidence'] * 100)}% confidence).\n"
-            f"**Benchmark Unit Economics**:\n"
-            f"- Estimated CAC: {ue['cac']}\n"
-            f"- Estimated LTV: {ue['ltv']}\n"
-            f"- Payback Period: {ue['payback']}\n"
-            f"- Target Gross Margin: {ue['gross_margin']}"
+        # Only evidence-backed observations derived from the submission itself
+        swot = StartupNLPEngine._build_observed_swot(
+            budget=budget,
+            funding=funding,
+            venture_type=venture_type,
+            nltk_res=nltk_res,
+            sklearn_res=sklearn_res,
+            st_res=st_res,
+            spacy_res=spacy_res,
         )
 
-        mvp_steps_fmt = "\n".join(f"{i + 1}. {step}" for i, step in enumerate(archetype["mvp_steps"]))
-        mvp_suggestions = (
-            f"### MVP Execution Checklist ({archetype['label']})\n"
-            f"Focus first on the core keywords extracted from your idea (**{primary_kw}**, **{secondary_kw}**):\n"
-            f"{mvp_steps_fmt}"
+        # Honest financial statement (NO fake 7x revenue multipliers!)
+        investment_req = StartupNLPEngine._build_stated_financials(
+            budget=budget,
+            funding=funding,
+            currency_symbol=currency_symbol,
+            currency_code=currency,
         )
 
-        marketing_strategies = (
-            f"### Go-To-Market (GTM) & SEO Strategy\n"
-            f"**Recommended Channels**: {', '.join(archetype['gtm_channels'])}.\n"
-            f"**Target SEO & Ad Keywords (YAKE Extracted)**: {', '.join(top_keywords[:6]) or primary_kw}.\n"
-            f"**Key Performance Indicators (KPIs)**: {', '.join(archetype['kpis'])}."
+        # Real observed risk flags (NO fake risk_score/10 or fake success_probability!)
+        risk_flags = StartupNLPEngine._build_observed_risk_flags(
+            budget=budget,
+            funding=funding,
+            venture_type=venture_type,
+            nltk_res=nltk_res,
+            sklearn_res=sklearn_res,
+            st_res=st_res,
+            spacy_res=spacy_res,
         )
-
         risks_challenges = (
-            f"### Risk Assessment & Quality Diagnostics\n"
-            f"**Estimated Success Probability**: {success_prob}% | **Risk Score**: {risk_score}/10.\n"
-            f"**Submission Quality Check (scikit-learn)**: `{sklearn_res['quality_label'].upper()}` "
-            f"(Valid confidence: {round(sklearn_res['valid_probability'] * 100)}%).\n"
-            f"**Readability & Text Clarity (NLTK)**: {nltk_res['word_count']} words, "
-            f"lexical diversity `{nltk_res['lexical_diversity']}`, "
-            f"Flesch Reading Ease `{nltk_res['flesch_reading_ease']}`.\n"
-            f"**Regulatory & Compliance Considerations ({country})**: {archetype['regulatory_risks']}"
+            "### Observed Submission Signals (Local NLP)\n"
+            + "\n".join(f"- {flag}" for flag in risk_flags)
+            + f"\n\n**Readability (NLTK Flesch)**: `{nltk_res['flesch_reading_ease']}` across {nltk_res['word_count']} words "
+            f"(lexical diversity `{nltk_res['lexical_diversity']}`).\n"
+            "**Regulatory & Market Risk Score**: Not assessed — requires live AI enrichment."
         )
 
         if st_res["similar_existing"]:
             sim_lines = "\n".join(
-                f"- **{m['name']}** ({m['industry']}) — {round(m['similarity'] * 100)}% semantic overlap"
+                f"- **{m['name']}** ({m['industry']}) — {round(m['similarity'] * 100)}% overlap. "
+                f"{m['diff_note']}"
                 for m in st_res["similar_existing"]
             )
             mod_text = (
-                f"### Novelty Check & Pivot Suggestions\n"
-                f"**Semantic Similarity Alert (Sentence Transformers)**: Existing ideas in the database share meaningful overlap:\n"
-                f"{sim_lines}\n"
-                f"**Recommended Differentiation**: {archetype['pivot_ideas']}"
+                "### Internal Novelty Check (Sentence Transformers)\n"
+                "Similar submissions found in your workspace:\n"
+                f"{sim_lines}"
             )
         else:
             mod_text = (
-                f"### Novelty Check & Pivot Suggestions\n"
-                f"**Novelty Status**: No highly similar existing startups detected in the local database "
-                f"(Sentence Transformers cosine similarity check passed).\n"
-                f"**Strategic Pivot Option**: {archetype['pivot_ideas']}"
+                "### Internal Novelty Check (Sentence Transformers)\n"
+                "No submissions in your workspace exceeded the 55% semantic similarity threshold."
             )
 
         if score >= 80:
-            verdict = "STRONG GO — Proceed to MVP build and pilot validation."
-        elif score >= 68:
-            verdict = "CONDITIONAL GO — Refine weak scoring dimensions before scaling spend."
+            clarity_band = "High input clarity & internal coherence."
+        elif score >= 60:
+            clarity_band = "Moderate input clarity — tighten problem, audience, or financial specifics."
         else:
-            verdict = "HIGH RISK / PIVOT — Clarify problem-solution fit, target audience, or submission detail."
+            clarity_band = "Low input clarity — submission needs concrete problem, buyer, and budget detail."
 
         validation_summary = (
-            f"### Executive Summary (Multi-Library NLP Validation)\n"
-            f"**{name}** was analyzed locally using **spaCy, NLTK, scikit-learn, Gensim, YAKE, and Sentence Transformers** "
-            f"(no external API wrapper required).\n"
-            f"**Primary Domain**: {archetype['label']} | **Predicted Intent**: {sklearn_res['predicted_intent']} | "
-            f"**Overall Viability Score**: **{score}/100**.\n"
-            f"**Score Breakdown**: "
-            f"Problem-Solution Fit ({score_breakdown['problem_solution_fit']}/25), "
+            f"### Local NLP Input Diagnostics (No AI Enrichment)\n"
+            f"**{name or 'Untitled'}** was scanned locally with **spaCy, NLTK, scikit-learn, Gensim, YAKE, and Sentence Transformers**.\n"
+            f"**Taxonomy Match (Seed Classifier)**: {archetype['label']} | **Intent**: {sklearn_res['predicted_intent']} | "
+            f"**Input Clarity Score (NLP)**: **{score}/100**.\n"
+            f"**Breakdown**: "
+            f"Problem Fit ({score_breakdown['problem_solution_fit']}/25), "
             f"Audience Alignment ({score_breakdown['audience_alignment']}/20), "
-            f"Submission Quality & Clarity ({score_breakdown['clarity_quality']}/20), "
-            f"Market/Domain Fit ({score_breakdown['domain_fit']}/20), "
-            f"Financial Feasibility ({score_breakdown['financial_feasibility']}/15).\n"
-            f"**Verdict**: {verdict}"
+            f"Clarity & Quality ({score_breakdown['clarity_quality']}/20), "
+            f"Domain Fit ({score_breakdown['domain_fit']}/20), "
+            f"Financial Signal ({score_breakdown['financial_feasibility']}/15).\n"
+            f"**Key Themes (Submission-Grounded)**: {topics_summary}.\n"
+            f"**Entities (spaCy)**: {entities_summary}.\n"
+            f"**Summary**: {clarity_band}\n\n"
+            "*Strategic verdict, market sizing, competitors, SWOT strategy, pricing, projections, and roadmap are intentionally left "
+            "unpopulated when Gemini enrichment is unavailable so no fabricated template data is shown.*"
         )
 
-        pitching_guide = (
-            f"### Investor Fit & Pitching Strategy\n"
-            f"**Target Investors & Accelerators**: {archetype['investors_accelerators']}\n"
-            f"**Recommended 10-Slide Deck Flow**: 1. Title & Tagline, 2. Problem ({nltk_res['problem_urgency_label']}), "
-            f"3. Solution ({primary_kw}), 4. Market Size (TAM {archetype['tam']}), 5. Product/MVP, "
-            f"6. Business Model, 7. Go-To-Market, 8. Competition & Moat, 9. Financials (${funding:,} ask), 10. Team & Roadmap."
-        )
-
-        future_scope = (
-            f"### Growth & Scaling Strategy\n"
-            f"Expand from **{country}** into adjacent regional markets after achieving strong retention in **{archetype['segmentation'][0]}**. "
-            f"Use ongoing NLP feedback loops on customer tickets, reviews, and usage logs to prioritize product expansion. "
-            f"Strategic upside path: {archetype['pivot_ideas']}"
-        )
-
-        investor_pitch = (
-            f"{name} is building a high-potential {archetype['label']} venture targeting {country}. "
-            f"Our local NLP validation scored Problem-Solution Fit at {round(st_res['problem_solution_sim'] * 100)}% "
-            f"and Market-Domain Alignment at {round(match_confidence * 100)}%, targeting a {archetype['tam']} global market "
-            f"growing at {archetype['growth_rate']}.\n\n"
-            f"With an estimated starting budget of ${budget:,}, {name} is seeking ${funding:,} to execute its "
-            f"12-month roadmap focusing on {', '.join(archetype['gtm_channels'][:2])}. Key differentiators center on "
-            f"{', '.join(top_keywords[:4]) or primary_kw}, positioning the company for strong unit margins "
-            f"({ue['gross_margin']}) and scalable growth."
-        )
-
-        clean_prob = problem[:100].rstrip(".") + ("..." if len(problem) > 100 else "")
-        clean_aud = audience[:70].rstrip(".") + ("..." if len(audience) > 70 else "")
-        elevator_pitch = (
-            f"{name} is a {archetype['label']} solution for {country} that addresses "
-            f"\"{clean_prob}\" for {clean_aud} through {primary_kw} and {secondary_kw}."
-        )
-
-        roadmap = [
-            {"phase": phase_title, "milestones": milestones}
-            for phase_title, milestones in archetype["roadmap"]
-        ]
+        # Market potential stays honestly empty in local-only mode (no fake $315B templates!)
+        market_potential = {
+            "tam": "",
+            "sam": "",
+            "som": "",
+            "growth_rate": "",
+            "segmentation": [],
+            "narrative": (
+                "Not assessed — market sizing requires live AI enrichment. "
+                f"Detected submission themes: {topics_summary}. "
+                f"Top keywords (YAKE): {', '.join(top_keywords[:6]) or 'None'}. "
+                f"Named entities (spaCy): {entities_summary}."
+            ),
+        }
 
         nlp_insights = {
-            "engine": "StartupNLPEngine (Local NLP Pipeline)",
+            "engine": "StartupNLPEngine (Local Diagnostics Only — No Templates)",
             "libraries_active": {
                 "spacy": spacy_res["available"],
                 "nltk": nltk_res["available"],
@@ -312,6 +257,7 @@ class StartupNLPEngine:
                 "yake": yake_res["available"],
                 "sentence_transformers": st_res["available"],
             },
+            "taxonomy_note": f"Seed taxonomy ({len(STARTUP_ARCHETYPES)} categories); NOT trained on live startup outcomes.",
             "score_breakdown": score_breakdown,
             "spacy": spacy_res,
             "nltk": nltk_res,
@@ -334,20 +280,23 @@ class StartupNLPEngine:
             "market_potential": market_potential,
             "competitor_analysis": competitors,
             "swot_analysis": swot,
-            "revenue_model": revenue_model,
-            "mvp_suggestions": mvp_suggestions,
+            "revenue_model": "Not assessed — requires live AI enrichment (no static pricing templates shown).",
+            "mvp_suggestions": "Not assessed — requires live AI enrichment.",
             "investment_requirement": investment_req,
-            "marketing_strategies": marketing_strategies,
-            "business_names": business_names,
-            "taglines": taglines,
-            "future_scope": future_scope,
+            "marketing_strategies": (
+                f"Not assessed — requires live AI enrichment.\n\n"
+                f"**Extracted SEO/Topic Keywords (YAKE)**: {', '.join(top_keywords[:8]) or 'None extracted'}."
+            ),
+            "business_names": [],
+            "taglines": [],
+            "future_scope": "Not assessed — requires live AI enrichment.",
             "risks_challenges": risks_challenges,
-            "tech_stack": archetype["tech_stack"],
-            "investor_pitch": investor_pitch,
-            "elevator_pitch": elevator_pitch,
-            "growth_roadmap": roadmap,
+            "tech_stack": {},
+            "investor_pitch": "Not assessed — requires live AI enrichment.",
+            "elevator_pitch": "",
+            "growth_roadmap": [],
             "validation_summary": validation_summary,
-            "pitching_guide": pitching_guide,
+            "pitching_guide": "Not assessed — requires live AI enrichment.",
             "modification_suggestions": mod_text,
             "nlp_insights": nlp_insights,
         }
@@ -435,14 +384,15 @@ class StartupNLPEngine:
             return {
                 "available": False,
                 "word_count": wc,
+                "sentence_count": max(1, len(re.findall(r"[.!?]+", full_text))),
                 "unique_tokens": unique,
                 "lexical_diversity": round(unique / max(wc, 1), 3),
-                "flesch_reading_ease": 50.0,
+                "flesch_reading_ease": 0.0,
                 "top_stems": [],
                 "overall_sentiment": {"compound": 0.0, "pos": 0.0, "neu": 1.0, "neg": 0.0},
                 "problem_sentiment": {"compound": 0.0, "pos": 0.0, "neu": 1.0, "neg": 0.0},
                 "description_sentiment": {"compound": 0.0, "pos": 0.0, "neu": 1.0, "neg": 0.0},
-                "problem_urgency_label": "Neutral",
+                "problem_urgency_label": "Unavailable (NLTK fallback)",
             }
 
         from nltk.tokenize import word_tokenize, sent_tokenize
@@ -458,13 +408,12 @@ class StartupNLPEngine:
         try:
             sentences = sent_tokenize(full_text) or [full_text]
         except Exception:
-            sentences = re.split(r"[.!?]+", full_text)
-            sentences = [s for s in sentences if s.strip()] or [full_text]
+            sentences = [s for s in re.split(r"[.!?]+", full_text) if s.strip()] or [full_text]
 
         try:
             sw = set(stopwords.words("english"))
         except Exception:
-            sw = {"the", "a", "an", "and", "or", "to", "of", "in", "for", "is", "are", "with"}
+            sw = _WORD_STOP
 
         content_tokens = [t for t in tokens if t not in sw and len(t) > 2]
         stemmer = PorterStemmer()
@@ -482,16 +431,16 @@ class StartupNLPEngine:
             desc_s = {"compound": 0.0, "pos": 0.0, "neu": 1.0, "neg": 0.0}
 
         if prob_s["compound"] <= -0.25 or prob_s["neg"] >= 0.15:
-            urgency = "High Pain / Urgent Friction Detected"
+            urgency = "High Friction Language Detected"
         elif prob_s["compound"] < 0.1:
-            urgency = "Moderate Problem Signal"
+            urgency = "Moderate Problem Framing"
         else:
-            urgency = "Mild / Opportunity-Framed Problem"
+            urgency = "Mild / Opportunity-Framed"
 
         wc = len(tokens)
         sc = max(len(sentences), 1)
         syllables = sum(StartupNLPEngine._count_syllables(w) for w in tokens)
-        flesch = 206.835 - 1.015 * (wc / sc) - 84.6 * (syllables / max(wc, 1))
+        flesch = 206.835 - 1.015 * (wc / sc) - 84.6 * (syllables / max(wc, 1)) if wc > 0 else 0.0
         flesch = round(max(0.0, min(100.0, flesch)), 1)
 
         return {
@@ -512,18 +461,48 @@ class StartupNLPEngine:
     # 3. YAKE: Automatic Unsupervised Keyword Extraction
     # ------------------------------------------------------------------
     @staticmethod
+    def _dedupe_keywords(raw_kws: List[Tuple[str, float]], limit: int = 10) -> List[Dict[str, Any]]:
+        """Removes exact duplicates and single-word/sub-phrase echoes of higher-ranked phrases."""
+        kept: List[Dict[str, Any]] = []
+        seen_norms = set()
+        seen_token_sets: List[set] = []
+        deferred: List[Dict[str, Any]] = []
+
+        for kw, sc in raw_kws:
+            clean = re.sub(r"\s+", " ", str(kw or "")).strip()
+            norm = clean.lower()
+            if not clean or norm in seen_norms:
+                continue
+            seen_norms.add(norm)
+            tokens = set(re.findall(r"[a-z0-9]+", norm))
+            entry = {"keyword": clean, "score": round(float(sc), 4)}
+            if tokens and any(tokens.issubset(prev) for prev in seen_token_sets):
+                deferred.append(entry)
+                continue
+            kept.append(entry)
+            if tokens:
+                seen_token_sets.append(tokens)
+            if len(kept) >= limit:
+                break
+
+        if len(kept) < 4:
+            for entry in deferred:
+                kept.append(entry)
+                if len(kept) >= min(4, limit):
+                    break
+        return kept
+
+    @staticmethod
     def _run_yake(full_text: str, problem: str, description: str) -> Dict[str, Any]:
         try:
             import yake
-            extractor = yake.KeywordExtractor(lan="en", n=3, dedupLim=0.7, top=12)
+            extractor = yake.KeywordExtractor(lan="en", n=3, dedupLim=0.55, top=20)
             raw_kws = extractor.extract_keywords(full_text)
-            keywords = [
-                {"keyword": kw, "score": round(float(sc), 4)}
-                for kw, sc in raw_kws
-            ]
+            keywords = StartupNLPEngine._dedupe_keywords(raw_kws, limit=12)
 
-            prob_extractor = yake.KeywordExtractor(lan="en", n=2, dedupLim=0.75, top=6)
-            prob_kws = [kw for kw, _ in prob_extractor.extract_keywords(problem)] if problem else []
+            prob_extractor = yake.KeywordExtractor(lan="en", n=2, dedupLim=0.6, top=12)
+            raw_prob_kws = prob_extractor.extract_keywords(problem) if problem else []
+            prob_kws = [item["keyword"] for item in StartupNLPEngine._dedupe_keywords(raw_prob_kws, limit=6)]
             return {
                 "available": True,
                 "keywords": keywords,
@@ -534,7 +513,7 @@ class StartupNLPEngine:
             return {"available": False, "keywords": [], "problem_keywords": []}
 
     # ------------------------------------------------------------------
-    # 4. scikit-learn: Category, Intent, and Spam/Quality Classification
+    # 4. scikit-learn: Seed Taxonomy, Intent, and Quality/Spam Classifier
     # ------------------------------------------------------------------
     @staticmethod
     def _run_sklearn(full_text: str, core_pitch_text: str, user_industry: str) -> Dict[str, Any]:
@@ -542,13 +521,14 @@ class StartupNLPEngine:
         if not models:
             return {
                 "available": False,
-                "predicted_category": "saas",
+                "feature_mode": "unavailable",
+                "predicted_category": "unknown",
                 "category_confidence": 0.0,
                 "top_categories": [],
-                "predicted_intent": "General Startup",
+                "predicted_intent": "Unclassified",
                 "intent_confidence": 0.0,
-                "quality_label": "valid",
-                "valid_probability": 0.75,
+                "quality_label": "low_quality_or_spam" if len(re.findall(r"\b[a-zA-Z]{3,}\b", core_pitch_text)) < 6 else "valid",
+                "valid_probability": 0.0,
             }
 
         cat_clf = models["category_clf"]
@@ -575,9 +555,7 @@ class StartupNLPEngine:
 
         cat_probs = cat_clf.predict_proba(X_full)[0]
         cat_classes = cat_clf.classes_
-        cat_ranked = sorted(
-            zip(cat_classes, cat_probs), key=lambda x: x[1], reverse=True
-        )
+        cat_ranked = sorted(zip(cat_classes, cat_probs), key=lambda x: x[1], reverse=True)
         top_categories = [
             {"category": c, "probability": round(float(p), 4)}
             for c, p in cat_ranked[:4]
@@ -592,10 +570,10 @@ class StartupNLPEngine:
         valid_idx = q_classes.index("valid") if "valid" in q_classes else 0
         valid_prob = float(q_probs[valid_idx])
 
-        # Additional heuristic guard against ultra-short gibberish
+        # Guard against ultra-short gibberish
         alpha_words = re.findall(r"\b[a-zA-Z]{3,}\b", core_pitch_text)
         if len(alpha_words) < 6:
-            valid_prob = min(valid_prob, 0.28)
+            valid_prob = min(valid_prob, 0.15)
 
         quality_label = "valid" if valid_prob >= 0.45 else "low_quality_or_spam"
 
@@ -612,32 +590,32 @@ class StartupNLPEngine:
         }
 
     # ------------------------------------------------------------------
-    # 5. Gensim: LDA Topic Modeling & TF-IDF/LSI Document Similarity
+    # 5. Gensim: Submission-Grounded Topic Extraction & LSI Taxonomy Match
     # ------------------------------------------------------------------
     @staticmethod
     def _run_gensim(full_text: str) -> Dict[str, Any]:
         assets = get_gensim_assets()
         if not assets:
-            return {"available": False, "topics": [], "similar_archetypes": []}
+            return {"available": False, "topics": [], "similar_archetypes": [], "topic_source": "unavailable"}
 
         from gensim import corpora, models
         from gensim.utils import simple_preprocess
         from gensim.parsing.preprocessing import STOPWORDS
 
-        tokens = [
+        all_tokens = [
             t for t in simple_preprocess(full_text, deacc=True)
-            if t not in STOPWORDS and len(t) > 2
+            if t not in STOPWORDS and t not in _WORD_STOP and len(t) > 2
         ]
-        if not tokens:
-            return {"available": True, "topics": [], "similar_archetypes": []}
+        if not all_tokens:
+            return {"available": True, "topics": [], "similar_archetypes": [], "topic_source": "none"}
 
+        # LSI Document Similarity strictly against the 15 taxonomy classes
         dictionary = assets["dictionary"]
         tfidf = assets["tfidf"]
         lsi = assets["lsi"]
         sim_index = assets["sim_index"]
 
-        # LSI Document Similarity against STARTUP_ARCHETYPES
-        query_bow = dictionary.doc2bow(tokens)
+        query_bow = dictionary.doc2bow(all_tokens)
         query_lsi = lsi[tfidf[query_bow]]
         sims = sim_index[query_lsi]
         ranked_sims = sorted(enumerate(sims), key=lambda x: x[1], reverse=True)
@@ -650,33 +628,67 @@ class StartupNLPEngine:
             for idx, score in ranked_sims[:4]
         ]
 
-        # LDA Topic Modeling combining document tokens + full domain corpus
+        # Submission-grounded topics: run LDA directly over the USER'S OWN sentences
+        # (never over the static 12/15 taxonomy descriptions!)
         topics = []
+        topic_source = "submission_terms"
         try:
-            doc_dict = corpora.Dictionary([tokens] + assets["corpus_tokens"])
-            doc_bow = [doc_dict.doc2bow(tokens)] + [doc_dict.doc2bow(c) for c in assets["corpus_tokens"]]
-            lda = models.LdaModel(
-                doc_bow,
-                num_topics=5,
-                id2word=doc_dict,
-                passes=10,
-                random_state=42,
-            )
-            doc_topic_dist = sorted(lda.get_document_topics(doc_bow[0]), key=lambda x: x[1], reverse=True)
-            for topic_id, weight in doc_topic_dist:
-                terms = [w for w, _ in lda.show_topic(topic_id, topn=4)]
-                topics.append({
-                    "topic_id": int(topic_id),
-                    "weight": round(float(weight), 4),
-                    "terms": terms,
-                    "label": ", ".join(terms),
-                })
+            raw_sents = [s.strip() for s in re.split(r"[.!?\n]+", full_text) if s.strip()]
+            sent_docs = []
+            for s in raw_sents:
+                toks = [
+                    t for t in simple_preprocess(s, deacc=True)
+                    if t not in STOPWORDS and t not in _WORD_STOP and len(t) > 2
+                ]
+                if len(toks) >= 2:
+                    sent_docs.append(toks)
+
+            if len(sent_docs) >= 3:
+                local_dict = corpora.Dictionary(sent_docs)
+                if len(local_dict) >= 6:
+                    local_bow = [local_dict.doc2bow(d) for d in sent_docs]
+                    num_topics = min(3, max(2, len(sent_docs) // 4))
+                    lda = models.LdaModel(
+                        local_bow,
+                        num_topics=num_topics,
+                        id2word=local_dict,
+                        passes=8,
+                        random_state=42,
+                    )
+                    # Weight topics by how prominently they appear across the user's sentences
+                    agg_weights = Counter()
+                    for bow in local_bow:
+                        for tid, wt in lda.get_document_topics(bow):
+                            agg_weights[tid] += float(wt)
+                    total_w = sum(agg_weights.values()) or 1.0
+                    for tid, _ in agg_weights.most_common(3):
+                        terms = [w for w, _ in lda.show_topic(tid, topn=4)]
+                        if terms:
+                            topics.append({
+                                "topic_id": int(tid),
+                                "weight": round(agg_weights[tid] / total_w, 4),
+                                "terms": terms,
+                                "label": ", ".join(terms),
+                            })
+                    topic_source = "submission_lda"
+
+            if not topics:
+                top_terms = [w for w, _ in Counter(all_tokens).most_common(6)]
+                if top_terms:
+                    topics.append({
+                        "topic_id": 0,
+                        "weight": 1.0,
+                        "terms": top_terms,
+                        "label": ", ".join(top_terms),
+                    })
+                    topic_source = "submission_terms"
         except Exception as exc:
-            logger.warning(f"Gensim LDA topic modeling warning: {exc}")
+            logger.warning(f"Submission-grounded topic extraction warning: {exc}")
 
         return {
             "available": True,
             "topics": topics,
+            "topic_source": topic_source,
             "similar_archetypes": similar_archetypes,
         }
 
@@ -693,7 +705,6 @@ class StartupNLPEngine:
     ) -> Dict[str, Any]:
         bundle = get_sentence_transformer()
         if not bundle:
-            # Lightweight lexical cosine fallback so scoring still works
             ps_sim = StartupNLPEngine._lexical_cosine(problem, description)
             as_sim = StartupNLPEngine._lexical_cosine(audience, description)
             return {
@@ -726,7 +737,6 @@ class StartupNLPEngine:
         ps_sim = max(0.0, min(1.0, ps_sim))
         as_sim = max(0.0, min(1.0, as_sim))
 
-        # Archetype semantic similarity
         arch_sims = np.dot(arch_embs, full_emb)
         ranked = sorted(enumerate(arch_sims), key=lambda x: x[1], reverse=True)
         top_archetypes = [
@@ -738,7 +748,6 @@ class StartupNLPEngine:
             for idx, s in ranked[:4]
         ]
 
-        # Novelty check against existing StartupIdea records
         similar_existing = []
         max_existing = 0.0
         if existing_ideas:
@@ -749,10 +758,12 @@ class StartupNLPEngine:
                 sf = max(0.0, float(s))
                 max_existing = max(max_existing, sf)
                 if sf >= 0.55:
+                    diff_note = StartupNLPEngine._compute_overlap_diff(full_text, item["text"])
                     similar_existing.append({
                         "name": item["name"],
                         "industry": item["industry"],
                         "similarity": round(sf, 4),
+                        "diff_note": diff_note,
                     })
 
         return {
@@ -767,7 +778,30 @@ class StartupNLPEngine:
         }
 
     # ------------------------------------------------------------------
-    # Ensemble Archetype Selection
+    # Dynamic Term-Diff Helper for Internal DB Matches (NO canned line!)
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _extract_content_terms(text: str) -> Counter:
+        words = re.findall(r"\b[a-z]{4,}\b", (text or "").lower())
+        return Counter(w for w in words if w not in _WORD_STOP)
+
+    @staticmethod
+    def _compute_overlap_diff(new_text: str, existing_text: str) -> str:
+        c_new = StartupNLPEngine._extract_content_terms(new_text)
+        c_old = StartupNLPEngine._extract_content_terms(existing_text)
+        shared = sorted((set(c_new) & set(c_old)), key=lambda w: c_new[w] + c_old[w], reverse=True)[:4]
+        unique_new = sorted((set(c_new) - set(c_old)), key=lambda w: c_new[w], reverse=True)[:4]
+        if not unique_new and shared:
+            return f"Nearly identical vocabulary ({', '.join(shared)}); define a distinct buyer segment, geography, or wedge."
+        parts = []
+        if shared:
+            parts.append(f"Shared terms: {', '.join(shared)}")
+        if unique_new:
+            parts.append(f"Distinct terms in this submission: {', '.join(unique_new)}")
+        return " | ".join(parts) if parts else "Review target customer and scope differences manually."
+
+    # ------------------------------------------------------------------
+    # Ensemble Taxonomy Selection
     # ------------------------------------------------------------------
     @staticmethod
     def _select_archetype(
@@ -783,34 +817,40 @@ class StartupNLPEngine:
         w_st = 0.35 if use_emb else 0.45
         w_ge = 0.15 if use_emb else 0.20
 
-        # Sentence Transformers direct archetype similarity
         for item in st_res.get("top_archetypes", []):
             scores[item["key"]] += w_st * item["similarity"]
 
-        # scikit-learn classifier probabilities
         for item in sklearn_res.get("top_categories", []):
             if item["category"] in scores:
                 scores[item["category"]] += w_sk * item["probability"]
 
-        # Gensim LSI lexical/topic similarity
         for item in gensim_res.get("similar_archetypes", []):
             scores[item["key"]] += w_ge * item["similarity"]
 
-        # Light nudge if user explicitly named an archetype in industry field
         ind_low = (user_industry or "").lower()
+        keyword_hints = {
+            "fintech": ("fin", "pay", "bank", "lending", "insur"),
+            "healthtech": ("health", "med", "clinic", "wellness", "telemed"),
+            "edtech": ("edu", "learn", "school", "course", "tutor"),
+            "cleantech": ("clean", "green", "sustain", "solar", "climate", "energy"),
+            "ecommerce": ("ecom", "retail", "d2c", "store", "shop"),
+            "hardware_iot": ("hardware", "iot", "robot", "sensor", "embedded", "device", "drone"),
+            "manufacturing_industrial": ("manufactur", "industrial", "factory", "industry 4", "plant", "scada", "plc"),
+            "local_physical": ("cafe", "coffee", "bakery", "restaurant", "gym", "salon", "spa", "local", "boutique"),
+        }
         for a in STARTUP_ARCHETYPES:
-            if a["key"] in ind_low or (a["key"] == "fintech" and "fin" in ind_low) or (a["key"] == "healthtech" and "health" in ind_low) or (a["key"] == "edtech" and "edu" in ind_low) or (a["key"] == "cleantech" and ("clean" in ind_low or "green" in ind_low or "sustain" in ind_low)) or (a["key"] == "ecommerce" and ("ecom" in ind_low or "retail" in ind_low or "d2c" in ind_low)):
-                scores[a["key"]] += 0.12
+            key = a["key"]
+            if key in ind_low or any(h in ind_low for h in keyword_hints.get(key, ())):
+                scores[key] += 0.12
 
         ranked = sorted(scores.items(), key=lambda x: x[1], reverse=True)
         best_key, best_score = ranked[0]
-        # Normalize confidence cleanly to [0, 0.99]
-        confidence = min(0.99, round(best_score / 0.72, 4)) if best_score > 0 else 0.35
+        confidence = min(0.99, round(best_score / 0.72, 4)) if best_score > 0 else 0.0
         top_map = {k: round(v, 4) for k, v in ranked[:4]}
         return best_key, confidence, top_map
 
     # ------------------------------------------------------------------
-    # Transparent Weighted Viability Score (0 - 100)
+    # Continuous, Venture-Aware Input Clarity & Fit Score (0–100)
     # ------------------------------------------------------------------
     @staticmethod
     def _compute_score(
@@ -819,59 +859,51 @@ class StartupNLPEngine:
         audience: str,
         budget: int,
         funding: int,
+        venture_type: str,
         spacy_res: Dict[str, Any],
         nltk_res: Dict[str, Any],
         sklearn_res: Dict[str, Any],
         st_res: Dict[str, Any],
         match_confidence: float,
     ) -> Tuple[int, Dict[str, int]]:
-        # 1. Problem-Solution Fit (0–25)
+        is_valid = sklearn_res.get("quality_label") == "valid"
+
+        # 1. Problem-Solution Fit (0–25): semantic similarity + continuous VADER friction scaling
         ps_sim = st_res.get("problem_solution_sim", 0.0)
-        ps_score = min(20, round(ps_sim * 26))
-        if nltk_res["problem_sentiment"]["compound"] <= -0.15 or nltk_res["problem_sentiment"]["neg"] >= 0.1:
-            ps_score += 5
-        elif len(problem.split()) >= 12:
-            ps_score += 3
-        ps_score = min(25, max(2, ps_score))
+        ps_base = ps_sim * 20.0
+        # Map VADER compound [-0.6 .. +0.2] smoothly to [5.0 .. 0.0] points
+        compound = float((nltk_res.get("problem_sentiment") or {}).get("compound", 0.0))
+        urgency_pts = max(0.0, min(5.0, (0.2 - compound) / 0.8 * 5.0)) if problem else 0.0
+        ps_score = round(min(25.0, max(0.0, ps_base + urgency_pts)))
 
-        # 2. Audience Alignment & Specificity (0–20)
+        # 2. Audience Alignment & Specificity (0–20): semantic fit + noun-phrase richness
         as_sim = st_res.get("audience_solution_sim", 0.0)
-        aud_score = min(14, round(as_sim * 20))
-        if len(spacy_res.get("audience_phrases", [])) >= 2:
-            aud_score += 6
-        elif len(audience.split()) >= 6:
-            aud_score += 3
-        aud_score = min(20, max(2, aud_score))
+        aud_phrases_n = len(spacy_res.get("audience_phrases", []))
+        aud_len_pts = min(6.0, aud_phrases_n * 2.0) if aud_phrases_n else min(4.0, len(audience.split()) * 0.4)
+        aud_score = round(min(20.0, max(0.0, as_sim * 14.0 + aud_len_pts)))
 
-        # 3. Submission Quality & Clarity (0–20)
-        valid_p = sklearn_res.get("valid_probability", 0.5)
-        wc = nltk_res.get("word_count", 0)
-        len_bonus = 6 if wc >= 60 else (4 if wc >= 30 else (2 if wc >= 15 else 0))
-        clarity_score = min(20, max(0, round(valid_p * 14) + len_bonus))
+        # 3. Submission Quality & Clarity (0–20): continuous valid_prob + smooth word-count curve
+        valid_p = float(sklearn_res.get("valid_probability", 0.0))
+        wc = int(nltk_res.get("word_count", 0))
+        len_bonus = min(6.0, math.log1p(wc) / math.log1p(120) * 6.0) if wc > 0 else 0.0
+        clarity_score = round(min(20.0, max(0.0, valid_p * 14.0 + len_bonus)))
 
-        # 4. Domain / Market Fit (0–20)
-        domain_score = min(20, max(5, round(match_confidence * 18) + (2 if st_res.get("max_existing_similarity", 0) < 0.78 else 0)))
+        # 4. Taxonomy / Domain Fit (0–20): no artificial floor of 5!
+        novelty_adj = 2.0 if st_res.get("max_existing_similarity", 0.0) < 0.78 else 0.0
+        domain_score = round(min(20.0, max(0.0, match_confidence * 18.0 + (novelty_adj if is_valid else 0.0))))
 
-        # 5. Financial Feasibility (0–15)
-        if budget > 0 and funding > 0:
-            ratio = funding / max(budget, 1)
-            if 0.5 <= ratio <= 12:
-                fin_score = 13
-            elif ratio < 0.5:
-                fin_score = 11
-            else:
-                fin_score = 8
-        elif budget > 0 or funding > 0:
-            fin_score = 10
-        else:
-            fin_score = 6
+        # 5. Financial Signal (0–15): continuous log-ratio curve centered by venture type
+        fin_score = StartupNLPEngine._compute_financial_signal(budget, funding, venture_type)
 
-        if sklearn_res.get("quality_label") != "valid":
-            clarity_score = min(clarity_score, 4)
-            ps_score = min(ps_score, 8)
-            aud_score = min(aud_score, 6)
+        # Honest spam/low-quality penalty — gibberish drops near 0 instead of 25–35!
+        if not is_valid:
+            clarity_score = min(clarity_score, round(valid_p * 10.0))
+            ps_score = min(ps_score, 3)
+            aud_score = min(aud_score, 3)
+            domain_score = min(domain_score, 3)
+            fin_score = min(fin_score, 2)
 
-        total = int(max(12, min(96, ps_score + aud_score + clarity_score + domain_score + fin_score)))
+        total = int(max(0, min(100, ps_score + aud_score + clarity_score + domain_score + fin_score)))
         breakdown = {
             "problem_solution_fit": int(ps_score),
             "audience_alignment": int(aud_score),
@@ -881,90 +913,147 @@ class StartupNLPEngine:
         }
         return total, breakdown
 
+    @staticmethod
+    def _compute_financial_signal(budget: int, funding: int, venture_type: str) -> int:
+        """
+        Continuous 0–15 input-completeness & ratio-balance signal (NOT market viability).
+        Target funding/budget sweet-spot varies smoothly by venture type.
+        """
+        if budget <= 0 and funding <= 0:
+            return 0
+        if budget <= 0 or funding <= 0:
+            return 6
+        ratio = funding / float(budget)
+        # Expected log10(funding/budget) center by venture type
+        ideal_log_ratio = {
+            "software": math.log10(3.0),
+            "physical": math.log10(2.0),
+            "hardware": math.log10(6.0),
+            "hybrid": math.log10(4.5),
+        }.get((venture_type or "software").lower(), math.log10(3.0))
+        dist = abs(math.log10(max(ratio, 0.01)) - ideal_log_ratio)
+        # Smooth Gaussian decay around the venture's typical raise-to-budget ratio
+        return int(round(max(2.0, min(15.0, 15.0 * math.exp(-0.28 * (dist ** 2))))))
+
     # ------------------------------------------------------------------
-    # Dynamic Builders
+    # Data-Only Fallback Helpers (ZERO fabricated market templates!)
     # ------------------------------------------------------------------
     @staticmethod
-    def _build_swot(archetype, country, budget, funding, nltk_res, sklearn_res, st_res, top_keywords):
-        strengths = list(archetype["swot"]["strengths"])
-        weaknesses = list(archetype["swot"]["weaknesses"])
-        opportunities = list(archetype["swot"]["opportunities"])
-        threats = list(archetype["swot"]["threats"])
+    def _build_observed_swot(
+        *,
+        budget: int,
+        funding: int,
+        venture_type: str,
+        nltk_res: Dict[str, Any],
+        sklearn_res: Dict[str, Any],
+        st_res: Dict[str, Any],
+        spacy_res: Dict[str, Any],
+    ) -> Dict[str, List[str]]:
+        strengths: List[str] = []
+        weaknesses: List[str] = []
+        opportunities: List[str] = []
+        threats: List[str] = []
 
-        if st_res["problem_solution_sim"] >= 0.55:
-            strengths.insert(0, f"Strong semantic problem-solution fit ({round(st_res['problem_solution_sim'] * 100)}%)")
-        if st_res["problem_solution_sim"] < 0.35:
-            weaknesses.insert(0, f"Weak problem-solution alignment ({round(st_res['problem_solution_sim'] * 100)}%) — refine value proposition")
-        if funding > max(budget, 1) * 15 and funding > 0:
-            weaknesses.append("Funding ask is very high relative to founder starting budget")
-        if sklearn_res["quality_label"] != "valid":
-            weaknesses.insert(0, "Submission lacks concrete operational detail or reads like placeholder text")
-        if top_keywords:
-            opportunities.insert(0, f"Targeted SEO & positioning around '{top_keywords[0]}' in {country}")
-        if st_res["max_existing_similarity"] >= 0.72:
-            threats.insert(0, "High conceptual overlap with existing submitted ideas — differentiation required")
+        ps = st_res.get("problem_solution_sim", 0.0)
+        as_ = st_res.get("audience_solution_sim", 0.0)
+        if ps >= 0.55:
+            strengths.append(f"Strong text alignment between problem and solution ({round(ps * 100)}% MiniLM cosine).")
+        elif ps < 0.35:
+            weaknesses.append(f"Low text alignment between problem and solution ({round(ps * 100)}% MiniLM cosine).")
+
+        if len(spacy_res.get("audience_phrases", [])) >= 2:
+            strengths.append(f"Specific buyer segments identified ({len(spacy_res['audience_phrases'])} noun phrases).")
+        else:
+            weaknesses.append("Target audience description is sparse; add concrete buyer roles or segments.")
+
+        if as_ < 0.35:
+            weaknesses.append(f"Low alignment between stated audience and solution ({round(as_ * 100)}% MiniLM cosine).")
+
+        if budget <= 0 and funding <= 0:
+            weaknesses.append("Neither budget nor funding requirement was provided.")
+        elif budget > 0 and funding > budget * 12:
+            weaknesses.append(f"Funding ask ({funding:,}) exceeds stated budget ({budget:,}) by {round(funding / budget, 1)}x.")
+
+        if sklearn_res.get("quality_label") != "valid":
+            weaknesses.append("Submission flagged as low-detail or placeholder text by local quality classifier.")
+
+        if st_res.get("max_existing_similarity", 0.0) >= 0.65:
+            threats.append(
+                f"High overlap ({round(st_res['max_existing_similarity'] * 100)}%) with an existing concept in your workspace."
+            )
+        if venture_type in ("hardware", "hybrid") and budget > 0 and funding == 0:
+            threats.append("Hardware/hybrid ventures typically incur upfront prototyping and certification costs.")
 
         return {
-            "strengths": strengths[:5],
-            "weaknesses": weaknesses[:5],
-            "opportunities": opportunities[:5],
-            "threats": threats[:5],
+            "strengths": strengths,
+            "weaknesses": weaknesses,
+            "opportunities": opportunities,
+            "threats": threats,
         }
 
     @staticmethod
-    def _build_competitors(archetype, st_res, country):
-        comps = list(archetype["competitors"])
-        for match in st_res.get("similar_existing", [])[:2]:
+    def _build_observed_risk_flags(
+        *,
+        budget: int,
+        funding: int,
+        venture_type: str,
+        nltk_res: Dict[str, Any],
+        sklearn_res: Dict[str, Any],
+        st_res: Dict[str, Any],
+        spacy_res: Dict[str, Any],
+    ) -> List[str]:
+        flags: List[str] = []
+        if sklearn_res.get("quality_label") != "valid":
+            flags.append("Input failed the local quality filter; enrich submission details before assessing viability.")
+        if budget <= 0:
+            flags.append("No estimated starting budget provided.")
+        if funding <= 0:
+            flags.append("No funding target provided.")
+        if budget > 0 and funding > budget * 10:
+            flags.append(f"Funding ask is {round(funding / budget, 1)}x the stated founder budget.")
+        if st_res.get("problem_solution_sim", 0.0) < 0.35:
+            flags.append(f"Weak problem-solution text alignment ({round(st_res.get('problem_solution_sim', 0.0) * 100)}%).")
+        if st_res.get("max_existing_similarity", 0.0) >= 0.65:
+            flags.append(f"Significant overlap with a saved workspace idea ({round(st_res['max_existing_similarity'] * 100)}%).")
+        if int(nltk_res.get("word_count", 0)) < 40:
+            flags.append(f"Very brief submission ({nltk_res.get('word_count', 0)} words) limits diagnostic accuracy.")
+        if not flags:
+            flags.append("No obvious structural red flags detected in text diagnostics (market & regulatory risks require live AI enrichment).")
+        return flags
+
+    @staticmethod
+    def _build_internal_overlap_list(st_res: Dict[str, Any], full_text: str) -> List[Dict[str, str]]:
+        comps = []
+        for match in st_res.get("similar_existing", [])[:3]:
             comps.append({
-                "name": f"{match['name']} (Local Database Match)",
-                "strength": f"Active concept in {match['industry']}",
-                "weakness": f"{round(match['similarity'] * 100)}% semantic overlap with your submission",
-                "differentiation": "Carve out a sharper vertical niche, pricing model, or localized GTM edge."
+                "name": f"{match['name']} (Workspace Similarity Match)",
+                "strength": f"Existing saved concept in {match['industry']}",
+                "weakness": f"{round(match['similarity'] * 100)}% semantic overlap detected locally",
+                "differentiation": match.get("diff_note") or "Compare target segment and scope manually.",
             })
         return comps
 
     @staticmethod
-    def _build_financials(archetype, budget, funding, score):
-        base_capital = max(budget + funding, 10000)
-        multiplier = 1.6 if score >= 80 else (1.2 if score >= 68 else 0.8)
-        y1_rev = round(base_capital * 0.9 * multiplier, -2)
-        y1_cost = round(base_capital * 0.85, -2)
-        y2_rev = round(y1_rev * 2.8, -2)
-        y2_cost = round(y1_cost * 1.9, -2)
-        y3_rev = round(y2_rev * 2.5, -2)
-        y3_cost = round(y2_cost * 1.75, -2)
-
-        alloc_lines = ", ".join(f"{k}: {v}%" for k, v in archetype["budget_split"].items())
-        return (
-            f"### 3-Year Projections & Capital Allocation\n"
-            f"**Projected Trajectory (Scaled to ${base_capital:,} total capital)**:\n"
-            f"- Year 1: ~${int(y1_rev):,} Revenue | ~${int(y1_cost):,} Costs\n"
-            f"- Year 2: ~${int(y2_rev):,} Revenue | ~${int(y2_cost):,} Costs\n"
-            f"- Year 3: ~${int(y3_rev):,} Revenue | ~${int(y3_cost):,} Costs\n"
-            f"**Recommended Allocation**: {alloc_lines}.\n"
-            f"**Funding Utilization**: Requested ${funding:,} primarily funds core product execution and initial customer acquisition."
-        )
-
-    @staticmethod
-    def _generate_business_names(existing_name: str, primary_kw: str, archetype: Dict[str, Any]) -> List[str]:
-        clean_kw = re.sub(r"[^A-Za-z0-9]", "", primary_kw.split()[0].title()) if primary_kw else "Core"
-        clean_kw = clean_kw[:10] or "Core"
-        tokens = archetype["name_tokens"]
-        candidates = [
-            f"{clean_kw}{tokens[0]}",
-            f"{tokens[1]}{clean_kw}",
-            f"{clean_kw}{tokens[2]} AI",
-            f"{tokens[3]}{clean_kw}",
-            f"{clean_kw} {tokens[4]}",
+    def _build_stated_financials(budget: int, funding: int, currency_symbol: str, currency_code: str) -> str:
+        lines = [
+            "### Stated Capital Inputs (No Fabricated Projections)",
+            f"- **Estimated Starting Budget**: {currency_symbol}{budget:,} {currency_code}" if budget > 0 else "- **Estimated Starting Budget**: Not provided",
+            f"- **Funding Requirement**: {currency_symbol}{funding:,} {currency_code}" if funding > 0 else "- **Funding Requirement**: Not provided",
         ]
-        # Avoid exact duplicate with submitted name
-        return [c for c in candidates if c.lower() != existing_name.lower()][:5]
+        if budget > 0 and funding > 0:
+            lines.append(f"- **Funding-to-Budget Ratio**: {round(funding / budget, 2)}x")
+        lines.append("")
+        lines.append("*3-year revenue/cost projections and allocation percentages are not computed in local-only mode (requires live AI enrichment; no hardcoded growth multipliers are shown).*")
+        return "\n".join(lines)
 
     @staticmethod
     def _fetch_existing_ideas(idea) -> List[Dict[str, Any]]:
         try:
             from startup.models import StartupIdea
-            qs = StartupIdea.objects.all()
+            user = getattr(idea, "user", None)
+            if user is None:
+                return []
+            qs = StartupIdea.objects.filter(user=user)
             if getattr(idea, "pk", None):
                 qs = qs.exclude(pk=idea.pk)
             results = []

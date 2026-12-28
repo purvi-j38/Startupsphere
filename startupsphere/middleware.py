@@ -1,7 +1,61 @@
-import sys
+from http.cookies import Morsel
 from django.db import utils
 from django.http import HttpResponse
-from django.views.debug import technical_500_response
+
+# Python <3.14 does not recognize the CHIPS `Partitioned` cookie attribute by default.
+Morsel._reserved.setdefault("partitioned", "Partitioned")
+if isinstance(getattr(Morsel, "_flags", None), set):
+    Morsel._flags.add("partitioned")
+
+class SecurityHeadersMiddleware:
+    """
+    Attaches defense-in-depth browser security headers (CSP, Permissions-Policy,
+    COOP) to every response without breaking Bootstrap/Chart.js/Fonts or HF Spaces framing.
+    """
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        from django.conf import settings
+
+        response = self.get_response(request)
+        response.setdefault(
+            "Permissions-Policy",
+            "camera=(), microphone=(), geolocation=(), payment=()",
+        )
+        response.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+        response.setdefault("Cross-Origin-Resource-Policy", "same-origin")
+        response.setdefault("X-Permitted-Cross-Domain-Policies", "none")
+        response.setdefault("X-Content-Type-Options", "nosniff")
+        response.setdefault("Referrer-Policy", "same-origin")
+
+        if getattr(settings, "HF_EMBED_COOKIES", False):
+            # Append CHIPS `Partitioned` attribute to cookies so SameSite=None stays
+            # isolated strictly to the top-level huggingface.co Space origin.
+            for cookie_name in (settings.SESSION_COOKIE_NAME, settings.CSRF_COOKIE_NAME):
+                morsel = response.cookies.get(cookie_name)
+                if morsel is not None:
+                    morsel["samesite"] = "None"
+                    morsel["secure"] = True
+                    morsel["partitioned"] = True
+
+        frame_ancestors = "'self' https://huggingface.co" if getattr(settings, "ON_HF_SPACES", False) else "'none'"
+        csp = (
+            "default-src 'self'; "
+            "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+            "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; "
+            "font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net data:; "
+            "img-src 'self' data: https:; "
+            "connect-src 'self'; "
+            "frame-src 'self' data:; "
+            "object-src 'none'; "
+            "base-uri 'self'; "
+            "form-action 'self'; "
+            f"frame-ancestors {frame_ancestors};"
+        )
+        response.setdefault("Content-Security-Policy", csp)
+        return response
+
 
 class DatabaseConnectionMiddleware:
     """
@@ -20,16 +74,43 @@ class DatabaseConnectionMiddleware:
             return self.handle_database_error(request, e)
 
     def handle_database_error(self, request, exception):
-        import os
         from django.conf import settings
+        from django.utils.html import escape
+
+        if not settings.DEBUG:
+            html = """
+            <!DOCTYPE html>
+            <html lang="en">
+            <head>
+                <meta charset="UTF-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <title>Service Temporarily Unavailable - StartupSphere AI</title>
+                <style>
+                    body { background: #0f172a; color: #f8fafc; font-family: system-ui, sans-serif; min-height: 100vh; display: flex; align-items: center; justify-content: center; margin: 0; padding: 2rem; }
+                    .card { background: rgba(30,41,59,0.85); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; padding: 2.5rem; max-width: 520px; text-align: center; }
+                    h1 { margin-top: 0; font-size: 1.5rem; }
+                    p { color: #cbd5e1; line-height: 1.6; }
+                    .btn-retry { display: inline-block; background: #4f46e5; color: #fff; text-decoration: none; border-radius: 10px; padding: 0.75rem 1.5rem; font-weight: 600; margin-top: 1rem; }
+                </style>
+            </head>
+            <body>
+                <div class="card">
+                    <h1>Service Temporarily Unavailable</h1>
+                    <p>We are currently unable to reach our database service. Please try again in a few moments.</p>
+                    <a href="" class="btn-retry">Retry</a>
+                </div>
+            </body>
+            </html>
+            """
+            resp = HttpResponse(html, status=503)
+            resp["Retry-After"] = "30"
+            return resp
 
         db_settings = settings.DATABASES.get('default', {})
-        db_name = db_settings.get('NAME', 'Not set')
-        db_user = db_settings.get('USER', 'Not set')
-        db_host = db_settings.get('HOST', 'Not set')
-        db_port = db_settings.get('PORT', 'Not set')
-
-        error_message = str(exception)
+        db_name = escape(str(db_settings.get('NAME', 'Not set')))
+        db_user = escape(str(db_settings.get('USER', 'Not set')))
+        db_host = escape(str(db_settings.get('HOST', 'Not set')))
+        db_port = escape(str(db_settings.get('PORT', 'Not set')))
 
         html = f"""
         <!DOCTYPE html>

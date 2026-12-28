@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+
+{% block title %}Page Not Found — StartupSphere AI{% endblock %}
+
+{% block content %}
+<section class="inner-scene d-flex align-items-center" style="min-height:70vh;">
+    <div class="container text-center">
+        <div class="mono-label text-accent mb-2">Error 404</div>
+        <h1 class="display-5 mb-3">PAGE NOT FOUND</h1>
+        <p class="text-secondary small mx-auto mb-4" style="max-width:440px;">
+            The page you are looking for doesn't exist or you don't have access to it.
+        </p>
+        <a href="{% url 'core:landing' %}" class="btn-lab">Back to Home</a>
+    </div>
+</section>
+{% endblock %}

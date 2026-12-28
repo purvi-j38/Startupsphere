@@ -1,118 +1,194 @@
 {% extends 'base.html' %}
 
-{% block title %}Validate Startup Idea - StartupSphere AI{% endblock %}
-
+{% block title %}Validate Idea — StartupSphere AI{% endblock %}
 {% block nav_submit %}active{% endblock %}
 
 {% block content %}
-<div class="container py-4">
-    <div class="row justify-content-center animated-up">
-        <div class="col-lg-9">
-            <div class="glass-card p-5">
-                <div class="d-flex align-items-center justify-content-between mb-4 border-bottom pb-3" style="border-color: rgba(255,255,255,0.08) !important;">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="p-3 bg-indigo-subtle rounded-circle" style="background: rgba(99, 102, 241, 0.1);">
-                            <i class="bi bi-rocket-takeoff fs-3 text-indigo" style="color: #818cf8;"></i>
-                        </div>
-                        <div>
-                            <h2 class="h3 mb-1 text-gradient-primary">Consultant Submission Desk</h2>
-                            <p class="text-secondary small mb-0">Submit your business proposal to generate a comprehensive AI advisory report.</p>
-                        </div>
+<section class="inner-scene">
+    <div class="liquid-orb liquid-orb-1" aria-hidden="true"></div>
+    <div class="liquid-orb liquid-orb-2" aria-hidden="true"></div>
+    <div class="grid-horizon" aria-hidden="true"></div>
+
+    <div class="container" style="position:relative;z-index:2;">
+        <div class="row justify-content-center">
+            <div class="col-lg-9 enter-3d">
+                <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+                    <div>
+                        <div class="mono-label text-accent mb-2">Intake Studio · AI Consulting</div>
+                        <h1 class="h3 mb-1">VALIDATE A <span class="text-accent">NEW IDEA</span></h1>
+                        <p class="text-secondary small mb-0">Submit your venture details to generate an 8-chapter dossier and dark executive PDF.</p>
                     </div>
+                    <span class="tag-lab">6 NLP ENGINES</span>
                 </div>
 
-                <form id="submissionForm" method="post" action="{% url 'startup:submit' %}">
-                    {% csrf_token %}
+                <div class="liquid-card p-4 p-lg-5" style="border:none;">
+                    <form id="submissionForm" method="post" action="{% url 'startup:submit' %}" novalidate>
+                        {% csrf_token %}
 
-                    <!-- Form Section: Meta Details -->
-                    <h4 class="h6 text-white text-uppercase tracking-wider mb-3 pb-2 border-bottom border-secondary-subtle" style="color:#818cf8; border-color:rgba(255,255,255,0.08) !important;">1. Base Target Matrix</h4>
-                    <div class="row mb-4">
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label small fw-semibold text-white">Startup Name / Working Project Title</label>
-                            {{ form.name }}
+                        <div id="formBannerError" class="alert py-2 px-3 mb-4 small {% if not form.non_field_errors %}d-none{% endif %}" style="background:rgba(251,113,133,0.12);border:1px solid rgba(251,113,133,0.35);color:#fda4af;border-radius:10px;">
+                            {% if form.non_field_errors %}{{ form.non_field_errors.as_text }}{% endif %}
                         </div>
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label small fw-semibold text-white">Industry Category</label>
-                            {{ form.industry }}
-                            <datalist id="industry-list">
-                                <option value="SaaS & Cloud Computing">
-                                <option value="FinTech & Blockchain">
-                                <option value="EdTech & Online Education">
-                                <option value="HealthTech & BioTech">
-                                <option value="E-Commerce & Retail">
-                                <option value="Clean Energy & Sustainability">
-                            </datalist>
+
+                        <div class="d-flex align-items-center justify-content-between pb-2 mb-4">
+                            <div class="mono-label text-accent">01 / Base Target Matrix</div>
+                            <span class="tag-outline">REQUIRED</span>
                         </div>
-                        <div class="col-md-4 mb-3">
-                            <label class="form-label small fw-semibold text-white">Target Country Focus</label>
-                            {{ form.target_country }}
+
+                        <div class="row g-3 mb-5">
+                            <div class="col-md-6">
+                                <div class="field-stack mb-0">
+                                    <label class="form-label">Startup Name / Working Title</label>
+                                    {{ form.name }}
+                                    {% if form.name.errors %}<div class="inline-error-msg">{{ form.name.errors.as_text }}</div>{% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="field-stack mb-0">
+                                    <label class="form-label">Industry Category</label>
+                                    {{ form.industry }}
+                                    {% if form.industry.errors %}<div class="inline-error-msg">{{ form.industry.errors.as_text }}</div>{% endif %}
+                                    <datalist id="industry-list">
+                                        {% for ind in industry_suggestions %}
+                                            <option value="{{ ind }}">
+                                        {% endfor %}
+                                    </datalist>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="field-stack mb-0">
+                                    <label class="form-label">Business Area / Venture Type</label>
+                                    {{ form.venture_type }}
+                                    {% if form.venture_type.errors %}<div class="inline-error-msg">{{ form.venture_type.errors.as_text }}</div>{% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="field-stack mb-0">
+                                    <label class="form-label">Local Area / Catchment (Optional)</label>
+                                    {{ form.location_area }}
+                                    {% if form.location_area.errors %}<div class="inline-error-msg">{{ form.location_area.errors.as_text }}</div>{% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="field-stack mb-0">
+                                    <label class="form-label">Target Country</label>
+                                    {{ form.target_country }}
+                                    {% if form.target_country.errors %}<div class="inline-error-msg">{{ form.target_country.errors.as_text }}</div>{% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="field-stack mb-0">
+                                    <label class="form-label">Currency</label>
+                                    {{ form.currency }}
+                                    {% if form.currency.errors %}<div class="inline-error-msg">{{ form.currency.errors.as_text }}</div>{% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="field-stack mb-0">
+                                    <label class="form-label" id="budgetLabel">Operational Budget (USD)</label>
+                                    {{ form.estimated_budget }}
+                                    {% if form.estimated_budget.errors %}<div class="inline-error-msg">{{ form.estimated_budget.errors.as_text }}</div>{% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="field-stack mb-0">
+                                    <label class="form-label" id="fundingLabel">Target Funding (USD)</label>
+                                    {{ form.funding_requirement }}
+                                    {% if form.funding_requirement.errors %}<div class="inline-error-msg">{{ form.funding_requirement.errors.as_text }}</div>{% endif %}
+                                </div>
+                            </div>
                         </div>
-                        <div class="col-md-4 mb-3">
-                            <label class="form-label small fw-semibold text-white">Operational Budget (USD)</label>
-                            {{ form.estimated_budget }}
+
+                        <div class="d-flex align-items-center justify-content-between pb-2 mb-4 pt-2">
+                            <div class="mono-label text-accent">02 / Business Context &amp; Moats</div>
+                            <span class="tag-outline">NLP INPUT</span>
                         </div>
-                        <div class="col-md-4 mb-3">
-                            <label class="form-label small fw-semibold text-white">Target Funding (USD)</label>
-                            {{ form.funding_requirement }}
+
+                        <div class="field-stack">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="form-label mb-0">Core Solution &amp; Idea Description</label>
+                                <span class="mono-label char-counter" data-for="id_description" style="font-size:0.62rem;"></span>
+                            </div>
+                            {{ form.description }}
+                            {% if form.description.errors %}<div class="inline-error-msg">{{ form.description.errors.as_text }}</div>{% endif %}
                         </div>
-                    </div>
 
-                    <!-- Form Section: Narrative Details -->
-                    <h4 class="h6 text-white text-uppercase tracking-wider mb-3 pb-2 border-bottom border-secondary-subtle" style="color:#818cf8; border-color:rgba(255,255,255,0.08) !important;">2. Business Context & Moats</h4>
-                    
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold text-white">Core Solution & Idea Description</label>
-                        {{ form.description }}
-                        <div class="form-text text-secondary mb-2" style="font-size:0.75rem;">Describe the product service, delivery model, and value.</div>
-                    </div>
+                        <div class="field-stack">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="form-label mb-0">Problem Statement</label>
+                                <span class="mono-label char-counter" data-for="id_problem_statement" style="font-size:0.62rem;"></span>
+                            </div>
+                            {{ form.problem_statement }}
+                            {% if form.problem_statement.errors %}<div class="inline-error-msg">{{ form.problem_statement.errors.as_text }}</div>{% endif %}
+                        </div>
 
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold text-white">Problem Statement</label>
-                        {{ form.problem_statement }}
-                        <div class="form-text text-secondary mb-2" style="font-size:0.75rem;">What customer friction point or niche pain are you solving?</div>
-                    </div>
+                        <div class="field-stack">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="form-label mb-0">Target Demographics / Buyer Persona</label>
+                                <span class="mono-label char-counter" data-for="id_target_audience" style="font-size:0.62rem;"></span>
+                            </div>
+                            {{ form.target_audience }}
+                            {% if form.target_audience.errors %}<div class="inline-error-msg">{{ form.target_audience.errors.as_text }}</div>{% endif %}
+                        </div>
 
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold text-white">Target Demographics / Buyer Persona</label>
-                        {{ form.target_audience }}
-                        <div class="form-text text-secondary mb-2" style="font-size:0.75rem;">Who buys this product? Identify user profiles and behavior indices.</div>
-                    </div>
+                        <div class="field-stack mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="form-label mb-0">Additional Strategic Guidelines (Optional)</label>
+                                <span class="mono-label char-counter" data-for="id_additional_notes" style="font-size:0.62rem;"></span>
+                            </div>
+                            {{ form.additional_notes }}
+                            {% if form.additional_notes.errors %}<div class="inline-error-msg">{{ form.additional_notes.errors.as_text }}</div>{% endif %}
+                        </div>
 
-                    <div class="mb-4">
-                        <label class="form-label small fw-semibold text-white">Additional Strategic Guidelines (Optional)</label>
-                        {{ form.additional_notes }}
-                    </div>
-
-                    <div class="d-flex justify-content-end gap-3 pt-3 border-top" style="border-top-color:rgba(255,255,255,0.08) !important;">
-                        <a href="{% url 'dashboard:index' %}" class="btn btn-glass-secondary px-4">Cancel</a>
-                        <button type="submit" class="btn btn-indigo-gradient px-5 d-flex align-items-center gap-2">
-                            <i class="bi bi-cpu"></i>Run Validation Assessment
-                        </button>
-                    </div>
-                </form>
+                        <div class="d-flex justify-content-end gap-3 pt-4">
+                            <a href="{% url 'dashboard:index' %}" class="btn-outline-arch px-4">Cancel</a>
+                            <button type="submit" id="submitBtn" class="btn-lab px-5">
+                                <span id="submitBtnText">Run Validation Assessment <i class="bi bi-arrow-up-right"></i></span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
             </div>
         </div>
     </div>
-</div>
+</section>
 
-<!-- AI Consultant Loading Modal Overlay -->
+<!-- Live 3D Orbital Processing Modal (driven by real server status) -->
 <div class="modal fade" id="loadingModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content glass-card border-0 p-4" style="background:#0f172a;">
-            <div class="modal-body text-center py-4">
-                <div class="spinner-border text-indigo mb-4" role="status" style="width: 4rem; height: 4rem; color: #818cf8;">
-                    <span class="visually-hidden">Loading...</span>
+        <div class="modal-content arch-panel arch-panel-glow p-4 p-md-5 border-0">
+            <div class="modal-body text-center py-3">
+                <div class="gyro-3d-wrap gyro-sm mb-4">
+                    <div class="gyro-3d">
+                        <div class="gyro-ring gyro-ring-1"></div>
+                        <div class="gyro-ring gyro-ring-2"></div>
+                        <div class="gyro-ring gyro-ring-3"></div>
+                        <div class="gyro-core"></div>
+                    </div>
                 </div>
-                <h4 class="h5 text-white mb-2 font-heading">Consultant Panel Processing...</h4>
-                <p class="text-secondary small mb-3">
-                    Our AI models and financial calculators are verifying your submission parameters. please wait.
-                </p>
-                <div class="glass-card p-3 bg-darker text-start border-0 text-white shadow-sm" style="font-size: 0.8rem; font-family: monospace;">
-                    <div id="status-1" class="text-indigo mb-1"><i class="bi bi-circle-fill me-2 fs-6"></i>Initializing parameters...</div>
-                    <div id="status-2" class="text-secondary mb-1"><i class="bi bi-circle me-2 fs-6"></i>Drafting 2x2 SWOT grid...</div>
-                    <div id="status-3" class="text-secondary mb-1"><i class="bi bi-circle me-2 fs-6"></i>Sizing TAM / SAM / SOM...</div>
-                    <div id="status-4" class="text-secondary"><i class="bi bi-circle me-2 fs-6"></i>Building 12-month roadmaps...</div>
+                <div class="mono-label text-accent mb-2" id="modalEyebrow">SYNTHESIZING DOSSIER</div>
+                <h2 class="h5 mb-2" id="modalTitle">ENGINE ACTIVE</h2>
+                <p class="text-secondary small mb-3" id="modalMessage">Initializing parameters &amp; checking NLP engines...</p>
+
+                <div class="bar-track mb-2" style="height:6px;">
+                    <div class="bar-fill" id="modalProgressBar" style="width:8%;transition:width 0.35s ease;"></div>
                 </div>
+                <div class="d-flex justify-content-between mono-label mb-3" style="font-size:0.62rem;">
+                    <span id="modalPercent">8%</span>
+                    <span id="modalElapsed">0.0s elapsed</span>
+                </div>
+
+                <div class="matte-sub p-3 text-start mb-3" style="font-family:var(--font-mono);font-size:0.76rem;">
+                    <div id="status-1" class="text-accent mb-2"><i class="bi bi-circle-fill me-2"></i>01 / Initializing parameters</div>
+                    <div id="status-2" class="text-secondary mb-2"><i class="bi bi-circle me-2"></i>02 / Running 6 local NLP engines</div>
+                    <div id="status-3" class="text-secondary mb-2"><i class="bi bi-circle me-2"></i>03 / Synthesizing strategic blueprint</div>
+                    <div id="status-4" class="text-secondary"><i class="bi bi-circle me-2"></i>04 / Compiling dossier &amp; saving</div>
+                </div>
+
+                <div id="modalErrorBox" class="alert d-none text-start py-2 px-3 small mb-3" style="background:rgba(251,113,133,0.12);border:1px solid rgba(251,113,133,0.4);color:#fda4af;border-radius:10px;"></div>
+
+                <button type="button" id="modalCloseBtn" class="btn-outline-arch py-1 px-4 d-none">
+                    Back to Form
+                </button>
             </div>
         </div>
     </div>
@@ -121,30 +197,295 @@
 
 {% block extra_js %}
 <script>
-    document.getElementById('submissionForm').addEventListener('submit', function(e) {
-        // Trigger Bootstrap modal showing loading feedback
-        const loadingModal = new bootstrap.Modal(document.getElementById('loadingModal'));
-        loadingModal.show();
-        
-        let step = 1;
-        const interval = setInterval(() => {
-            if (step === 1) {
-                document.getElementById('status-1').className = 'text-success';
-                document.getElementById('status-2').className = 'text-indigo';
-                step++;
-            } else if (step === 2) {
-                document.getElementById('status-2').className = 'text-success';
-                document.getElementById('status-3').className = 'text-indigo';
-                step++;
-            } else if (step === 3) {
-                document.getElementById('status-3').className = 'text-success';
-                document.getElementById('status-4').className = 'text-indigo';
-                step++;
-            } else if (step === 4) {
-                document.getElementById('status-4').className = 'text-success';
-                clearInterval(interval);
+    (function() {
+        const form = document.getElementById('submissionForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const submitBtnText = document.getElementById('submitBtnText');
+        const bannerError = document.getElementById('formBannerError');
+        const modalEl = document.getElementById('loadingModal');
+        const modalEyebrow = document.getElementById('modalEyebrow');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalMessage = document.getElementById('modalMessage');
+        const modalProgressBar = document.getElementById('modalProgressBar');
+        const modalPercent = document.getElementById('modalPercent');
+        const modalElapsed = document.getElementById('modalElapsed');
+        const modalErrorBox = document.getElementById('modalErrorBox');
+        const modalCloseBtn = document.getElementById('modalCloseBtn');
+
+        let pollTimer = null;
+        let elapsedTimer = null;
+        let startedAt = 0;
+        let activeModal = null;
+        let isSubmitting = false;
+
+        // Currency label sync
+        const currencySelect = document.getElementById('id_currency');
+        const budgetLabel = document.getElementById('budgetLabel');
+        const fundingLabel = document.getElementById('fundingLabel');
+        function syncCurrencyLabels() {
+            const code = currencySelect ? currencySelect.value : 'USD';
+            if (budgetLabel) budgetLabel.textContent = `Operational Budget (${code})`;
+            if (fundingLabel) fundingLabel.textContent = `Target Funding (${code})`;
+        }
+        if (currencySelect) {
+            currencySelect.addEventListener('change', syncCurrencyLabels);
+            syncCurrencyLabels();
+        }
+
+        // Normalize CRLF -> LF identically to Django's _NormalizedTextField
+        function normalizedLen(val) {
+            return String(val || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').length;
+        }
+
+        // Live character counters
+        document.querySelectorAll('.char-counter').forEach((counter) => {
+            const field = document.getElementById(counter.dataset.for);
+            if (!field) return;
+            const max = parseInt(field.getAttribute('maxlength') || '0', 10);
+            const update = () => {
+                const len = normalizedLen(field.value);
+                if (max > 0) {
+                    counter.textContent = `${len.toLocaleString()} / ${max.toLocaleString()}`;
+                    if (len > max) {
+                        counter.style.color = '#fb7185';
+                    } else if (len >= max * 0.9) {
+                        counter.style.color = '#fbbf24';
+                    } else {
+                        counter.style.color = '';
+                    }
+                }
+            };
+            field.addEventListener('input', update);
+            update();
+        });
+
+        function clearTimers() {
+            if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+            if (elapsedTimer) { clearInterval(elapsedTimer); elapsedTimer = null; }
+        }
+
+        function setSubmitBusy(busy, labelHtml) {
+            isSubmitting = busy;
+            if (submitBtn) submitBtn.disabled = busy;
+            if (submitBtnText) {
+                submitBtnText.innerHTML = labelHtml || 'Run Validation Assessment <i class="bi bi-arrow-up-right"></i>';
             }
-        }, 1200);
-    });
+        }
+
+        function clearErrors() {
+            form.querySelectorAll('.inline-error-msg').forEach((el) => el.remove());
+            form.querySelectorAll('.field-invalid').forEach((el) => el.classList.remove('field-invalid'));
+            if (bannerError) {
+                bannerError.textContent = '';
+                bannerError.classList.add('d-none');
+            }
+        }
+
+        function showBannerError(msg) {
+            if (!bannerError || !msg) return;
+            bannerError.textContent = msg;
+            bannerError.classList.remove('d-none');
+            bannerError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function markFieldError(field, errText) {
+            if (!field) return;
+            field.classList.add('field-invalid');
+            const msg = document.createElement('div');
+            msg.className = 'inline-error-msg';
+            msg.textContent = errText;
+            field.insertAdjacentElement('afterend', msg);
+        }
+
+        function updateModalStep(stepNum, percent, message) {
+            const pct = Math.max(0, Math.min(100, Number(percent || 0)));
+            if (modalProgressBar) modalProgressBar.style.width = `${pct}%`;
+            if (modalPercent) modalPercent.textContent = `${Math.round(pct)}%`;
+            if (modalMessage && message) modalMessage.textContent = message;
+
+            for (let i = 1; i <= 4; i++) {
+                const el = document.getElementById(`status-${i}`);
+                if (!el) continue;
+                const icon = el.querySelector('i');
+                const mb = i < 4 ? ' mb-2' : '';
+                if (i < stepNum || pct >= 100) {
+                    el.className = `text-success${mb}`;
+                    if (icon) icon.className = 'bi bi-check-circle-fill me-2';
+                } else if (i === stepNum) {
+                    el.className = `text-accent${mb}`;
+                    if (icon) icon.className = 'bi bi-circle-fill me-2';
+                } else {
+                    el.className = `text-secondary${mb}`;
+                    if (icon) icon.className = 'bi bi-circle me-2';
+                }
+            }
+        }
+
+        function resetModalState() {
+            if (modalEyebrow) modalEyebrow.textContent = 'SYNTHESIZING DOSSIER';
+            if (modalTitle) modalTitle.textContent = 'ENGINE ACTIVE';
+            if (modalErrorBox) { modalErrorBox.textContent = ''; modalErrorBox.classList.add('d-none'); }
+            if (modalCloseBtn) modalCloseBtn.classList.add('d-none');
+            if (modalElapsed) modalElapsed.textContent = '0.0s elapsed';
+            updateModalStep(1, 8, 'Initializing parameters & checking NLP engines...');
+        }
+
+        function showModalError(msg) {
+            clearTimers();
+            if (modalEyebrow) modalEyebrow.textContent = 'VALIDATION INTERRUPTED';
+            if (modalTitle) modalTitle.textContent = 'UNABLE TO COMPLETE';
+            if (modalErrorBox) {
+                modalErrorBox.textContent = msg || 'An unexpected error occurred. Please try again.';
+                modalErrorBox.classList.remove('d-none');
+            }
+            if (modalCloseBtn) modalCloseBtn.classList.remove('d-none');
+            setSubmitBusy(false);
+        }
+
+        if (modalCloseBtn) {
+            modalCloseBtn.addEventListener('click', () => {
+                clearTimers();
+                if (activeModal) activeModal.hide();
+                setSubmitBusy(false);
+            });
+        }
+
+        window.addEventListener('pageshow', () => {
+            clearTimers();
+            setSubmitBusy(false);
+            if (activeModal) activeModal.hide();
+            document.body.classList.remove('modal-open');
+            document.querySelectorAll('.modal-backdrop').forEach((el) => el.remove());
+        });
+
+        function pollStatus(statusUrl) {
+            const elapsedSec = (Date.now() - startedAt) / 1000;
+            if (elapsedSec > 120) {
+                showModalError('The analysis is taking longer than expected. Check "Proposals" in a moment or retry.');
+                return;
+            }
+            fetch(statusUrl, {
+                method: 'GET',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+                cache: 'no-store',
+            })
+                .then((res) => res.json().then((data) => ({ ok: res.ok, status: res.status, data })))
+                .then(({ ok, data }) => {
+                    if (!ok && data.status === 'error') {
+                        showModalError(data.error || 'Validation job could not be found.');
+                        return;
+                    }
+                    if (data.status === 'done' && data.report_url) {
+                        updateModalStep(4, 100, data.message || 'Dossier ready! Redirecting...');
+                        clearTimers();
+                        window.location.assign(data.report_url);
+                        return;
+                    }
+                    if (data.status === 'error') {
+                        showModalError(data.error || 'Validation failed.');
+                        return;
+                    }
+                    updateModalStep(data.step || 1, data.percent || 10, data.message || 'Processing...');
+                    pollTimer = setTimeout(() => pollStatus(statusUrl), 650);
+                })
+                .catch(() => {
+                    // Brief network blip — retry once before surfacing error
+                    if (((Date.now() - startedAt) / 1000) < 90) {
+                        pollTimer = setTimeout(() => pollStatus(statusUrl), 1200);
+                    } else {
+                        showModalError('Lost connection to the server while waiting for results.');
+                    }
+                });
+        }
+
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            if (isSubmitting) return;
+
+            clearErrors();
+
+            let firstInvalid = null;
+            form.querySelectorAll('input[required], textarea[required], select[required]').forEach((field) => {
+                const rawVal = String(field.value || '').trim();
+                let errText = '';
+                if (!rawVal) {
+                    errText = 'This field is required.';
+                } else if (field.type === 'number') {
+                    const num = Number(rawVal);
+                    if (!Number.isFinite(num) || num < 0) {
+                        errText = 'Please enter a valid non-negative number.';
+                    }
+                }
+                if (errText) {
+                    markFieldError(field, errText);
+                    if (!firstInvalid) firstInvalid = field;
+                }
+            });
+
+            form.querySelectorAll('textarea[maxlength], input[maxlength]').forEach((field) => {
+                if (field.classList.contains('field-invalid')) return;
+                const max = parseInt(field.getAttribute('maxlength') || '0', 10);
+                const len = normalizedLen(field.value);
+                if (max > 0 && len > max) {
+                    markFieldError(field, `Please keep this under ${max.toLocaleString()} characters (currently ${len.toLocaleString()}).`);
+                    if (!firstInvalid) firstInvalid = field;
+                }
+            });
+
+            if (firstInvalid) {
+                firstInvalid.focus({ preventScroll: false });
+                return;
+            }
+
+            setSubmitBusy(true, '<span class="spinner-border spinner-border-sm me-2" role="status"></span>Starting...');
+
+            const formData = new FormData(form);
+            fetch(form.action, {
+                method: 'POST',
+                body: formData,
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+            })
+                .then((res) => res.json().then((data) => ({ status: res.status, ok: res.ok, data })))
+                .then(({ status, data }) => {
+                    if (status === 400 && data.errors) {
+                        setSubmitBusy(false);
+                        let firstField = null;
+                        Object.entries(data.errors).forEach(([name, msgs]) => {
+                            const field = form.querySelector(`[name="${name}"]`);
+                            if (field) {
+                                markFieldError(field, msgs.join(' '));
+                                if (!firstField) firstField = field;
+                            }
+                        });
+                        if (data.message) showBannerError(data.message);
+                        if (firstField) firstField.focus({ preventScroll: false });
+                        return;
+                    }
+                    if (!data.ok || !data.status_url) {
+                        setSubmitBusy(false);
+                        showBannerError(data.message || 'Could not start validation. Please try again.');
+                        return;
+                    }
+
+                    resetModalState();
+                    activeModal = bootstrap.Modal.getOrCreateInstance(modalEl);
+                    activeModal.show();
+
+                    startedAt = Date.now();
+                    elapsedTimer = setInterval(() => {
+                        const secs = ((Date.now() - startedAt) / 1000).toFixed(1);
+                        if (modalElapsed) modalElapsed.textContent = `${secs}s elapsed`;
+                    }, 200);
+
+                    pollStatus(data.status_url);
+                })
+                .catch(() => {
+                    setSubmitBusy(false);
+                    showBannerError('Network error while submitting your idea. Please try again.');
+                });
+        });
+    })();
 </script>
 {% endblock %}

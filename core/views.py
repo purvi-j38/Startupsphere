@@ -1,6 +1,21 @@
+from django.db import connection
+from django.db.models import Avg
+from django.http import JsonResponse
 from django.shortcuts import render
 from startup.models import StartupIdea
 from analysis.models import StartupAnalysis
+
+
+def healthz(request):
+    """Lightweight health check that verifies DB connectivity without exposing internals."""
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            cursor.fetchone()
+    except Exception:
+        return JsonResponse({"status": "unavailable"}, status=503)
+    return JsonResponse({"status": "ok"})
+
 
 def landing(request):
     """
@@ -9,13 +24,8 @@ def landing(request):
     try:
         total_ideas = StartupIdea.objects.count()
         total_reports = StartupAnalysis.objects.count()
-        
-        # Calculate average score of generated analyses
-        analyses = StartupAnalysis.objects.only('score')
-        if analyses.exists():
-            avg_score = sum(a.score for a in analyses) // analyses.count()
-        else:
-            avg_score = 0
+        avg_val = StartupAnalysis.objects.aggregate(avg=Avg('score'))['avg']
+        avg_score = round(avg_val) if avg_val is not None else 0
     except Exception:
         # Graceful defaults if migrations haven't run or tables missing
         total_ideas = 0
