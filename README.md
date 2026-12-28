@@ -1,16 +1,6 @@
----
-title: StartupSphere AI
-emoji: 🚀
-colorFrom: blue
-colorTo: indigo
-sdk: docker
-app_port: 7860
-pinned: false
----
+# StartupSphere
 
-# StartupSphere AI
-
-StartupSphere AI is a full-stack venture validation platform built with Django, MySQL, a 6-engine local NLP pipeline, and Google's Gemini API. It evaluates startup ideas and produces structured, evidence-grounded intelligence dossiers with interactive dashboards and dark-themed executive PDF exports.
+StartupSphere is a full-stack venture validation platform built with Django, MySQL, a 6-engine local NLP pipeline, and Google's Gemini API. It evaluates startup ideas and produces structured, evidence-grounded intelligence dossiers with interactive dashboards and dark-themed executive PDF exports.
 
 ---
 
@@ -120,28 +110,6 @@ python manage.py runserver
 
 Visit `http://127.0.0.1:8000/`.
 
----
-
-## Deploying to Hugging Face Spaces (Docker)
-
-1. Push the repository to a **Docker** Hugging Face Space (`app_port: 7860` is configured in the YAML header above).
-2. In **Space → Settings → Variables and secrets**, add:
-   - `DEBUG=False`
-   - `SECRET_KEY` (fresh 50+ character random string)
-   - `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSL=True` (managed MySQL such as TiDB Cloud Serverless or Aiven)
-   - `GEMINI_API_KEY` (and optional `GEMINI_MODEL`)
-   - `SITE_URL=https://<your-hf-username>-<space-name>.hf.space`
-   - `ADMIN_URL=<random-secret-path>/` (or `ADMIN_ENABLED=False` to disable the admin UI entirely)
-   - `ADMIN_ALLOWED_USERNAME=<your-admin-username>` (locks admin access strictly to your account)
-   - `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS=True`, `DEFAULT_FROM_EMAIL` (for password reset emails)
-3. See `hf_secrets.example.txt` for optional tuning variables (rate limits, concurrency caps, iframe cookie handling).
-4. Periodically run housekeeping to prune expired cache entries, sessions, and stale orphan submissions:
-
-```bash
-python manage.py cleanup_expired_data
-```
-
----
 
 ## Security Highlights
 
