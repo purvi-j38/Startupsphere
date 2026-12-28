@@ -1,7 +1,9 @@
 import logging
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.cache import caches
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -11,6 +13,25 @@ from .models import SavedReport
 from .utils import PDFReportGenerator
 
 logger = logging.getLogger(__name__)
+
+
+def _pdf_rate_limited(user_id: int) -> bool:
+    """Per-user hourly limit on CPU-intensive PDF generation."""
+    limit = int(getattr(settings, "RATE_LIMIT_PDF", 20))
+    if limit <= 0:
+        return False
+    try:
+        rl_cache = caches["ratelimit"]
+    except Exception:
+        rl_cache = caches["default"]
+    key = f"rl:pdf:uid:{user_id}"
+    if rl_cache.add(key, 1, timeout=3600):
+        return False
+    try:
+        return rl_cache.incr(key) > limit
+    except ValueError:
+        rl_cache.set(key, 1, timeout=3600)
+        return False
 
 
 @login_required
@@ -25,12 +46,17 @@ def download_pdf(request, analysis_id):
         startup_idea__user=request.user,
     )
 
+    if _pdf_rate_limited(request.user.pk):
+        messages.error(request, "PDF download rate limit reached. Please wait a bit before exporting again.")
+        return redirect('analysis:report_detail', analysis_id=analysis.id)
+
     try:
         # Generate raw PDF binary bytes
         pdf_data = PDFReportGenerator.generate(analysis)
         
-        # Format download filename safely
-        clean_name = "".join([c if c.isalnum() else "_" for c in analysis.startup_idea.name]).strip("_")
+        # Format download filename safely (ASCII only for HTTP header compatibility)
+        clean_name = "".join([c if (c.isascii() and c.isalnum()) else "_" for c in analysis.startup_idea.name]).strip("_")
+        clean_name = "_".join(part for part in clean_name.split("_") if part)
         if not clean_name:
             clean_name = f"ID_{analysis.id}"
         filename = f"StartupSphere_Report_{clean_name}.pdf"

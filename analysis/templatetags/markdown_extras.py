@@ -60,7 +60,7 @@ def render_md(value):
     """
     if value is None:
         return ""
-    raw = str(value).replace("\r\n", "\n").replace("\r", "\n").strip()
+    raw = str(value).replace("\x00", "").replace("\r\n", "\n").replace("\r", "\n").strip()
     if not raw:
         return ""
 
@@ -157,7 +157,7 @@ def render_inline_md(value):
     """Safely formats inline markdown (**bold**, *italic*, `code`) and strips # prefixes."""
     if value is None:
         return ""
-    raw = str(value).strip()
+    raw = str(value).replace("\x00", "").strip()
     if not raw:
         return ""
     return mark_safe(_format_inline(escape(raw)))
@@ -176,3 +176,21 @@ def strip_md(value):
     text = re.sub(r"`([^`]+)`", r"\1", text)
     text = re.sub(r"\*{2,}", "", text)
     return text.strip()
+
+
+@register.filter(name="fmt_int")
+def fmt_int(value):
+    """Formats an integer with thousands separators (e.g. 250000 -> 250,000)."""
+    try:
+        return f"{int(round(float(value))):,}"
+    except (TypeError, ValueError):
+        return str(value if value is not None else "")
+
+
+@register.filter(name="safe_http_url")
+def safe_http_url(value):
+    """Returns value only if it uses an http:// or https:// scheme; otherwise empty string."""
+    url = str(value or "").strip()
+    if url.lower().startswith(("https://", "http://")):
+        return url
+    return ""

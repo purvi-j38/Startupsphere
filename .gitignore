@@ -1,16 +1,27 @@
 # Virtual environment
 .venv/
+venv/
+env/
 
-# Environment variables
+# Environment variables & secrets
 .env
+.env.*
+!.env.example
+hf_secrets.txt
+*.pem
+*.key
+*.p12
+*.pfx
 
 # Python
 __pycache__/
 *.py[cod]
 *.pyo
+*.log
 
 # Django
 db.sqlite3
+db.sqlite3-journal
 media/
 staticfiles/
 backups/

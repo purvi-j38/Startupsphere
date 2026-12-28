@@ -418,7 +418,7 @@ class StructuredValidationTests(TestCase):
         )
         resp = self.client.get(reverse("analysis:report_detail", args=[structured.id]))
         self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "Submission score")
+        self.assertContains(resp, "Input clarity score")
         self.assertContains(resp, "VERDICT: GO")
         self.assertContains(resp, "Strongest Reasons for Failure")
         self.assertContains(resp, "Critical Investor Rubric")
@@ -464,7 +464,7 @@ class StructuredValidationTests(TestCase):
         resp2 = self.client.get(reverse("analysis:report_detail", args=[legacy.id]))
         self.assertEqual(resp2.status_code, 200)
         self.assertContains(resp2, "Not assessed")
-        self.assertContains(resp2, "Submission score")
+        self.assertContains(resp2, "Input clarity score")
 
     def test_markdown_filters_render_cleanly_and_escape_html(self):
         from analysis.templatetags.markdown_extras import render_inline_md, render_md, strip_md
@@ -492,3 +492,399 @@ class StructuredValidationTests(TestCase):
 
         self.assertEqual(str(render_inline_md("### **Hello** `world`")), "<strong>Hello</strong> <code>world</code>")
         self.assertEqual(strip_md("## **Clean** *text* `now`"), "Clean text now")
+
+    def test_market_math_proportional_bars_and_readability_band(self):
+        from analysis.market_math import compute_tam_sam_som_bars, parse_market_amount, readability_band
+
+        self.assertEqual(parse_market_amount("$12.4 Billion USD"), (12.4e9, "USD"))
+        self.assertEqual(parse_market_amount("₹1,200 Cr"), (1.2e10, "INR"))
+        self.assertEqual(parse_market_amount("INR 25 Lakh"), (2.5e6, "INR"))
+
+        bars = compute_tam_sam_som_bars({"tam": "$12.4 Billion USD", "sam": "$1.8 Billion USD", "som": "$25 Million USD"})
+        self.assertTrue(bars["proportional"])
+        self.assertEqual(bars["tam_bar_pct"], 100.0)
+        self.assertAlmostEqual(bars["sam_bar_pct"], 14.52, places=1)
+        self.assertEqual(bars["som_bar_pct"], 2.5)  # min sliver clamp
+        self.assertIn("0.20%", bars["som_pct_label"])
+
+        mixed = compute_tam_sam_som_bars({"tam": "$12B USD", "sam": "₹500 Cr", "som": "₹50 Cr"})
+        self.assertFalse(mixed["proportional"])
+
+        self.assertEqual(readability_band(0.0), "Technical / Dense")
+        self.assertEqual(readability_band(60.0), "Professional")
+        self.assertEqual(readability_band(88.0), "Simple / Direct")
+
+    def test_yake_deduplicates_substring_echoes(self):
+        from analysis.nlp.engine import StartupNLPEngine
+
+        raw = [
+            ("NEXUS GRID", 0.01),
+            ("Industrial", 0.03),
+            ("production", 0.04),
+            ("Manufacturing", 0.045),
+            ("NEXUS", 0.05),
+            ("GRID", 0.06),
+        ]
+        deduped = [x["keyword"] for x in StartupNLPEngine._dedupe_keywords(raw, limit=6)]
+        self.assertIn("NEXUS GRID", deduped)
+        self.assertNotIn("NEXUS", deduped)
+        self.assertNotIn("GRID", deduped)
+
+    def test_gemini_retry_classification_and_grounding_default_off(self):
+        from analysis.services import (
+            GROUNDING_COOLDOWN_CACHE_KEY,
+            _friendly_gemini_error,
+            _is_quota_error,
+            _is_retryable_gemini_error,
+        )
+        from django.conf import settings
+        from django.core.cache import cache
+
+        self.assertFalse(settings.USE_GOOGLE_SEARCH_GROUNDING)
+        err_429 = RuntimeError("429 RESOURCE_EXHAUSTED quota exceeded")
+        self.assertTrue(_is_quota_error(err_429))
+        self.assertFalse(_is_retryable_gemini_error(err_429))
+        self.assertEqual(_friendly_gemini_error(err_429)[0], "quota_exceeded")
+
+        self.assertFalse(_is_retryable_gemini_error(RuntimeError("401 UNAUTHENTICATED api_key")))
+        self.assertTrue(_is_retryable_gemini_error(TimeoutError("request timed out")))
+        self.assertTrue(_is_retryable_gemini_error(RuntimeError("503 Service Unavailable")))
+
+        # Verify per-key grounding 429 opens the circuit breaker and ungrounded call runs once
+        from analysis.services import _grounding_cooldown_cache_key
+        fake_key = "fake-key-grounding-test"
+        cache.delete(_grounding_cooldown_cache_key(fake_key))
+        payload_json = StartupGeminiResponse.model_validate(_sample_gemini_payload("CONDITIONAL_GO")).model_dump_json()
+
+        class _FakeResp:
+            text = payload_json
+            candidates = []
+            usage_metadata = None
+
+        call_log = []
+
+        def _fake_generate(model, contents, config):
+            has_tools = bool(getattr(config, "tools", None))
+            call_log.append(has_tools)
+            if has_tools:
+                raise RuntimeError("429 RESOURCE_EXHAUSTED")
+            return _FakeResp()
+
+        with patch("google.genai.Client") as mock_client_cls:
+            mock_client_cls.return_value.models.generate_content.side_effect = _fake_generate
+            with self.settings(USE_GOOGLE_SEARCH_GROUNDING=True, GEMINI_GROUNDING_COOLDOWN_SECONDS=300):
+                _, meta1, gr1 = StartupValidatorAI._call_gemini_api(
+                    self.idea, fake_key, "test-model", _fake_nlp_result()
+                )
+                _, meta2, gr2 = StartupValidatorAI._call_gemini_api(
+                    self.idea, fake_key, "test-model", _fake_nlp_result()
+                )
+
+        self.assertEqual(call_log, [True, False, False])  # 2nd run skipped Search immediately!
+        self.assertEqual(meta1["api_calls"], 2)
+        self.assertEqual(gr1["status"], "failed")
+        self.assertEqual(meta2["api_calls"], 1)
+        self.assertEqual(gr2["status"], "cooldown")
+        cache.delete(_grounding_cooldown_cache_key(fake_key))
+
+    def test_form_normalizes_crlf_before_maxlength_and_ajax_validation_status(self):
+        from startup.forms import StartupIdeaForm
+
+        # 2000 chars with 20 newlines would be 2020 chars as CRLF; must validate cleanly!
+        exact_2000 = ("a" * 99 + "\r\n") * 20
+        self.assertEqual(len(exact_2000.replace("\r\n", "\n")), 2000)
+        form = StartupIdeaForm(data={
+            "name": "Test Venture",
+            "industry": "SaaS",
+            "venture_type": "software",
+            "location_area": "",
+            "target_country": "India",
+            "currency": "INR",
+            "estimated_budget": 100000,
+            "funding_requirement": 500000,
+            "description": "A clear B2B software description for testing CRLF handling.",
+            "problem_statement": "Teams face repetitive manual workflows.",
+            "target_audience": exact_2000,
+            "additional_notes": "",
+        })
+        self.assertTrue(form.is_valid(), form.errors)
+
+        # AJAX invalid submission returns 400 JSON (never opens modal)
+        self.client.force_login(self.user)
+        bad_resp = self.client.post(
+            reverse("startup:submit"),
+            data={"name": ""},
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(bad_resp.status_code, 400)
+        self.assertFalse(bad_resp.json()["ok"])
+        self.assertIn("name", bad_resp.json()["errors"])
+
+        # Owner-scoped status endpoint blocks other users / missing jobs & rejects malformed IDs
+        missing = self.client.get(reverse("startup:validation_status", args=["0" * 32]))
+        self.assertEqual(missing.status_code, 404)
+        malformed = self.client.get("/idea/status/nonexistentjobid/")
+        self.assertEqual(malformed.status_code, 404)
+
+    def test_pdf_cover_and_dark_theme_structure(self):
+        self.idea.currency = "INR"
+        self.idea.estimated_budget = 250000
+        self.idea.funding_requirement = 1500000
+        self.idea.venture_type = "hybrid"
+        self.idea.location_area = "Madhya Pradesh"
+        self.idea.save()
+
+        payload = _sample_gemini_payload("CONDITIONAL_GO")
+        payload["audience"]["willingness_to_pay"] = "₹25,000 to ₹100,000 INR/month"
+        payload["revenue"]["pricing_tiers"] = ["Starter ₹30,000/mo", "Pro ₹75,000/mo"]
+        payload["market_potential"]["tam"] = "₹1,00,000 Cr INR"
+        payload["market_potential"]["sam"] = "₹15,000 Cr INR"
+        payload["market_potential"]["som"] = "₹200 Cr INR"
+
+        merged = StartupValidatorAI._merge_results(
+            _fake_nlp_result(score=81),
+            StartupGeminiResponse.model_validate(payload),
+            model_name="gemini-3.5-flash-lite",
+            cache_key="pdf-test",
+            cache_hit=False,
+            grounding={"status": "disabled", "sources": [], "web_search_queries": [], "search_entry_point_html": "", "error": ""},
+            venture_type="hybrid",
+        )
+        analysis = StartupAnalysis.objects.create(
+            startup_idea=self.idea,
+            score=merged["score"],
+            problem_analysis=merged["problem_analysis"],
+            audience_analysis=merged["audience_analysis"],
+            market_potential=merged["market_potential"],
+            competitor_analysis=merged["competitor_analysis"],
+            swot_analysis=merged["swot_analysis"],
+            revenue_model=merged["revenue_model"],
+            mvp_suggestions=merged["mvp_suggestions"],
+            investment_requirement=merged["investment_requirement"],
+            marketing_strategies=merged["marketing_strategies"],
+            business_names=merged["business_names"],
+            taglines=merged["taglines"],
+            future_scope=merged["future_scope"],
+            risks_challenges=merged["risks_challenges"],
+            tech_stack=merged["tech_stack"],
+            investor_pitch=merged["investor_pitch"],
+            elevator_pitch=merged["elevator_pitch"],
+            growth_roadmap=merged["growth_roadmap"],
+            validation_summary=merged["validation_summary"],
+            pitching_guide=merged["pitching_guide"],
+            modification_suggestions=merged["modification_suggestions"],
+            nlp_insights=merged["nlp_insights"],
+            verdict=merged["verdict"],
+            structured_output=merged["structured_output"],
+            cache_key=merged["cache_key"],
+        )
+        pdf_bytes = PDFReportGenerator.generate(analysis)
+        self.assertTrue(pdf_bytes.startswith(b"%PDF"))
+        self.assertGreater(len(pdf_bytes), 5000)
+
+        self.client.force_login(self.user)
+        resp = self.client.get(reverse("analysis:report_detail", args=[analysis.id]))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "250,000")
+        self.assertContains(resp, "FlowDesk")
+        self.assertContains(resp, "15% of TAM")
+        self.assertContains(resp, "Professional")
+
+        list_resp = self.client.get(reverse("startup:list"))
+        self.assertEqual(list_resp.status_code, 200)
+        self.assertContains(list_resp, "COND. GO")
+        self.assertContains(list_resp, "250,000")
+
+    def test_zero_hardcoded_fallback_and_new_taxonomy_classes(self):
+        from analysis.nlp.corpus import STARTUP_ARCHETYPES
+        from analysis.nlp.engine import StartupNLPEngine
+
+        keys = {a["key"] for a in STARTUP_ARCHETYPES}
+        self.assertIn("hardware_iot", keys)
+        self.assertIn("manufacturing_industrial", keys)
+        self.assertIn("local_physical", keys)
+        # Ensure zero canned report templates remain in taxonomy corpus
+        for arch in STARTUP_ARCHETYPES:
+            for forbidden in ("tam", "sam", "som", "competitors", "swot", "revenue_model", "unit_economics", "roadmap"):
+                self.assertNotIn(forbidden, arch)
+
+        # Fallback run without Gemini must NEVER emit fake TAM/competitors/projections/probabilities
+        with self.settings(USE_GEMINI_ENRICHMENT=False):
+            res = StartupValidatorAI.analyze(self.idea)
+
+        self.assertEqual(res["verdict"], "")
+        self.assertEqual(res["market_potential"]["tam"], "")
+        self.assertEqual(res["market_potential"]["growth_rate"], "")
+        self.assertEqual(res["competitor_analysis"], [])
+        self.assertEqual(res["business_names"], [])
+        self.assertEqual(res["taglines"], [])
+        self.assertEqual(res["growth_roadmap"], [])
+        self.assertEqual(res["tech_stack"], {})
+        self.assertNotIn("Success Probability", res["risks_challenges"])
+        self.assertNotIn("Year 3:", res["investment_requirement"])
+        self.assertIn("Not assessed", res["revenue_model"])
+        self.assertEqual(
+            res["nlp_insights"]["field_provenance"]["market_potential"],
+            "Not assessed (no template data shown)",
+        )
+
+        # Spam / gibberish must score very low (no artificial floor of 12 / 5)
+        spam_idea = StartupIdea(
+            user=self.user,
+            name="x",
+            industry="x",
+            target_country="",
+            estimated_budget=0,
+            funding_requirement=0,
+            description="asdfghjkl",
+            problem_statement="qwerty",
+            target_audience="zzz",
+        )
+        spam_res = StartupNLPEngine.analyze(spam_idea, existing_ideas=[])
+        self.assertLess(spam_res["score"], 15)
+
+        # Internal overlap diff uses actual differing terms (never canned string)
+        diff = StartupNLPEngine._compute_overlap_diff(
+            "Industrial predictive maintenance sensors for textile factories",
+            "Industrial predictive maintenance sensors for automotive plants",
+        )
+        self.assertIn("textile", diff)
+        self.assertIn("maintenance", diff)
+
+    def test_founder_profile_wired_into_prompt_and_cache_key_and_optional_tech_stack(self):
+        # Empty tech stack lists must validate for physical non-tech businesses
+        physical_payload = _sample_gemini_payload("CONDITIONAL_GO")
+        physical_payload["tech_stack"] = {"frontend": [], "backend": [], "database": [], "deployment": []}
+        parsed = StartupGeminiResponse.model_validate(physical_payload)
+        self.assertEqual(parsed.tech_stack.backend, [])
+
+        # Profile changes invalidate cache key and inject into prompt
+        nlp = _fake_nlp_result()
+        k_empty = StartupValidatorAI._compute_cache_key(self.idea, nlp, "m", PROMPT_VERSION)
+        prompt_empty = StartupValidatorAI._build_prompt(self.idea, nlp)
+        self.assertIn("Not provided", prompt_empty)
+
+        profile = self.user.profile
+        profile.bio = "10 years running CNC manufacturing plants in Indore."
+        profile.industry_experience = "Industrial Automation"
+        profile.save()
+        # Refresh cached reverse relation
+        self.idea.user.refresh_from_db()
+        if hasattr(self.idea.user, "_profile_cache"):
+            delattr(self.idea.user, "_profile_cache")
+        fresh_idea = StartupIdea.objects.select_related("user__profile").get(pk=self.idea.pk)
+
+        k_filled = StartupValidatorAI._compute_cache_key(fresh_idea, nlp, "m", PROMPT_VERSION)
+        prompt_filled = StartupValidatorAI._build_prompt(fresh_idea, nlp)
+        self.assertNotEqual(k_empty, k_filled)
+        self.assertIn("CNC manufacturing plants in Indore", prompt_filled)
+        self.assertIn("Industrial Automation", prompt_filled)
+
+    def test_unscaled_market_math_returns_zero_bars_and_healthz_checks_db(self):
+        from analysis.market_math import compute_tam_sam_som_bars
+
+        mixed = compute_tam_sam_som_bars({"tam": "$12B USD", "sam": "₹500 Cr", "som": "₹50 Cr"})
+        self.assertFalse(mixed["proportional"])
+        self.assertEqual(mixed["tam_bar_pct"], 0.0)
+        self.assertEqual(mixed["sam_bar_pct"], 0.0)
+        self.assertEqual(mixed["som_bar_pct"], 0.0)
+
+        empty = compute_tam_sam_som_bars({})
+        self.assertFalse(empty["proportional"])
+        self.assertEqual(empty["tam_pct_label"], "Not assessed")
+
+        # Real DB health check
+        hz = self.client.get(reverse("healthz"))
+        self.assertEqual(hz.status_code, 200)
+        self.assertEqual(hz.json()["status"], "ok")
+
+        with patch("core.views.connection.cursor", side_effect=RuntimeError("db down")):
+            hz_fail = self.client.get(reverse("healthz"))
+        self.assertEqual(hz_fail.status_code, 503)
+        self.assertEqual(hz_fail.json()["status"], "unavailable")
+
+        # Landing & dashboard honest labels
+        landing = self.client.get(reverse("core:landing"))
+        self.assertContains(landing, "Validated Reports")
+        self.assertContains(landing, "Avg Clarity Score")
+        self.assertNotContains(landing, "PDF Dossiers")
+        self.assertNotContains(landing, "Avg Viability")
+
+        self.client.force_login(self.user)
+        dash = self.client.get(reverse("dashboard:index"))
+        self.assertContains(dash, "INPUT CLARITY PROGRESSION")
+        self.assertContains(dash, "Avg Clarity")
+        self.assertNotContains(dash, "Avg Viability")
+        self.assertNotContains(dash, ">LIVE<")
+
+    @patch("analysis.services.StartupNLPEngine.analyze")
+    @patch("analysis.services.StartupValidatorAI._call_gemini_api")
+    def test_multi_key_failover_and_cooldown_skip(self, mock_gemini, mock_nlp):
+        from django.core.cache import cache
+        from analysis.services import _key_cooldown_cache_key
+
+        keys = ["test-k1", "test-k2", "test-k3", "test-k4", "test-k5"]
+        for k in keys:
+            cache.delete(_key_cooldown_cache_key(k))
+
+        mock_nlp.return_value = _fake_nlp_result(score=80)
+        attempts = []
+
+        def _fake_call(idea, api_key, model_name, nlp_baseline, allow_retry=True):
+            attempts.append(api_key)
+            if api_key == "test-k1":
+                raise RuntimeError("429 RESOURCE_EXHAUSTED quota exceeded")
+            if api_key == "test-k2":
+                raise RuntimeError("401 UNAUTHENTICATED invalid api_key")
+            return (
+                StartupGeminiResponse.model_validate(_sample_gemini_payload("CONDITIONAL_GO")),
+                {"latency_ms": 800, "total_tokens": 1500, "api_calls": 1},
+                {"status": "disabled", "sources": [], "web_search_queries": [], "search_entry_point_html": "", "error": ""},
+            )
+
+        mock_gemini.side_effect = _fake_call
+
+        with self.settings(
+            USE_GEMINI_ENRICHMENT=True,
+            GEMINI_API_KEYS=keys,
+            GEMINI_API_KEY="",
+            GEMINI_MODEL="test-failover-model",
+            GEMINI_KEY_COOLDOWN_SECONDS=300,
+            GEMINI_AUTH_COOLDOWN_SECONDS=300,
+        ):
+            res1 = StartupValidatorAI.analyze(self.idea)
+            self.assertEqual(attempts, ["test-k1", "test-k2", "test-k3"])
+            self.assertEqual(res1["verdict"], "CONDITIONAL_GO")
+            meta1 = res1["nlp_insights"]["gemini_call_meta"]
+            self.assertEqual(meta1["key_slot"], 3)
+            self.assertEqual(meta1["keys_configured"], 5)
+            self.assertEqual(meta1["keys_tried"], 3)
+            self.assertEqual(meta1["key_failovers"], 2)
+
+            # Next uncached idea skips cooling keys k1 & k2 immediately, starting at k3!
+            attempts.clear()
+            GeminiAnalysisCache.objects.all().delete()
+            res2 = StartupValidatorAI.analyze(self.idea)
+            self.assertEqual(attempts, ["test-k3"])
+            self.assertEqual(res2["nlp_insights"]["gemini_call_meta"]["key_slot"], 3)
+            self.assertEqual(res2["nlp_insights"]["gemini_call_meta"]["key_failovers"], 0)
+
+            # When all keys hit 429, fallback happens cleanly with accurate counts
+            GeminiAnalysisCache.objects.all().delete()
+            mock_gemini.side_effect = RuntimeError("429 RESOURCE_EXHAUSTED")
+            res3 = StartupValidatorAI.analyze(self.idea)
+            self.assertEqual(res3["verdict"], "")
+            self.assertEqual(res3["nlp_insights"]["execution_mode"], "local_nlp_only_fallback")
+            self.assertEqual(res3["nlp_insights"]["gemini_keys_configured"], 5)
+            self.assertEqual(res3["nlp_insights"]["gemini_keys_tried"], 3)
+            self.assertEqual(res3["nlp_insights"]["gemini_keys_cooling"], 2)
+
+            # Subsequent call while all 5 keys are cooling skips API entirely
+            attempts.clear()
+            mock_gemini.reset_mock()
+            res4 = StartupValidatorAI.analyze(self.idea)
+            mock_gemini.assert_not_called()
+            self.assertEqual(res4["nlp_insights"]["gemini_error_code"], "all_keys_cooldown")
+
+        for k in keys:
+            cache.delete(_key_cooldown_cache_key(k))

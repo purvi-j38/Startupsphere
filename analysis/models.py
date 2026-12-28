@@ -91,7 +91,7 @@ class StartupAnalysis(models.Model):
 class GeminiAnalysisCache(models.Model):
     """
     Persistent MySQL cache for validated Gemini structured responses.
-    Entries expire after 30 days and invalid entries are treated as cache misses.
+    Entries expire after 7 days and invalid entries are treated as cache misses.
     """
     cache_key = models.CharField(max_length=64, unique=True, db_index=True)
     model_name = models.CharField(max_length=64)

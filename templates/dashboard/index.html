@@ -12,9 +12,9 @@
         <!-- Header -->
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4 enter-3d">
             <div>
-                <div class="mono-label text-accent mb-2">Workspace · Live Telemetry</div>
+                <div class="mono-label text-accent mb-2">Workspace · Portfolio Overview</div>
                 <h1 class="h3 mb-1">WELCOME BACK, <span class="text-accent">{{ user.username|upper }}</span></h1>
-                <p class="text-secondary small mb-0">Your liquid glass venture cockpit — track scores, sectors, and saved reports.</p>
+                <p class="text-secondary small mb-0">Track submitted ideas, input clarity scores, strategic verdicts, and saved reports.</p>
             </div>
             <a href="{% url 'startup:submit' %}" class="btn-lab">
                 <i class="bi bi-plus-lg"></i> Validate New Idea
@@ -46,10 +46,10 @@
 
             <div class="bento-col-3 enter-3d" style="--d:0.12s;">
                 <div class="liquid-card tilt-3d bento-kpi h-100">
-                    <span class="mono-label" style="font-size:0.64rem;">03 / Avg Viability</span>
+                    <span class="mono-label" style="font-size:0.64rem;">03 / Avg Clarity</span>
                     <div class="mt-3">
                         <div class="font-heading fs-2 text-accent mb-1" data-count-to="{{ average_score|default:'0' }}" data-suffix="%">{{ average_score }}%</div>
-                        <div class="text-secondary" style="font-size:0.78rem;">Confidence index</div>
+                        <div class="text-secondary" style="font-size:0.78rem;">NLP input clarity</div>
                     </div>
                 </div>
             </div>
@@ -70,16 +70,16 @@
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <div>
                             <div class="mono-label mb-1" style="font-size:0.64rem;">Trajectory</div>
-                            <h2 class="h6 mb-0">VIABILITY PROGRESSION</h2>
+                            <h2 class="h6 mb-0">INPUT CLARITY PROGRESSION</h2>
                         </div>
-                        <span class="tag-lab">LIVE</span>
+                        <span class="tag-outline">HISTORY</span>
                     </div>
                     <div id="progChartWrap" style="position:relative;height:250px;width:100%;">
                         <canvas id="scoreProgressionChart"></canvas>
                     </div>
                     <div id="progChartEmpty" class="empty-chart-box d-none">
                         <div class="small fw-medium mb-1">No score history yet</div>
-                        <p class="text-secondary small mb-3" style="max-width:280px;">Validate your first idea to see your viability trajectory plotted here.</p>
+                        <p class="text-secondary small mb-3" style="max-width:280px;">Validate your first idea to see your NLP input clarity history plotted here.</p>
                         <a href="{% url 'startup:submit' %}" class="btn-outline-arch py-1 px-3" style="font-size:0.78rem;">Validate First Idea</a>
                     </div>
                 </div>
@@ -117,8 +117,8 @@
                                 <tr>
                                     <th>Project</th>
                                     <th>Industry</th>
-                                    <th>Market</th>
-                                    <th>Score</th>
+                                    <th>Verdict</th>
+                                    <th>Clarity</th>
                                     <th class="text-end">Action</th>
                                 </tr>
                             </thead>
@@ -127,7 +127,19 @@
                                     <tr>
                                         <td class="fw-medium">{{ report.startup_idea.name }}</td>
                                         <td class="text-secondary small">{{ report.startup_idea.industry }}</td>
-                                        <td class="text-secondary small">{{ report.startup_idea.target_country }}</td>
+                                        <td>
+                                            {% if report.verdict == 'GO' %}
+                                                <span class="tag-lime" style="font-size:0.58rem;background:rgba(52,211,153,0.16);color:#34D399;border:1px solid rgba(52,211,153,0.4);">GO</span>
+                                            {% elif report.verdict == 'CONDITIONAL_GO' %}
+                                                <span class="tag-orange" style="font-size:0.58rem;">COND. GO</span>
+                                            {% elif report.verdict == 'PIVOT' %}
+                                                <span class="tag-outline" style="font-size:0.58rem;color:#FBBF24;border-color:rgba(251,191,36,0.45);">PIVOT</span>
+                                            {% elif report.verdict == 'NO_GO' %}
+                                                <span class="tag-outline" style="font-size:0.58rem;color:#FB7185;border-color:rgba(251,113,133,0.45);">NO GO</span>
+                                            {% else %}
+                                                <span class="mono-label" style="font-size:0.58rem;">Not assessed</span>
+                                            {% endif %}
+                                        </td>
                                         <td>
                                             {% if report.score >= 80 %}
                                                 <span class="tag-lab">{{ report.score }}%</span>
@@ -242,7 +254,7 @@
                 data: {
                     labels: progLabels,
                     datasets: [{
-                        label: 'Viability (%)',
+                        label: 'Clarity Score (/100)',
                         data: progScores,
                         fill: true,
                         borderColor: '#6894FF',

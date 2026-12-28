@@ -4,6 +4,7 @@ spaCy, NLTK, scikit-learn, Gensim, YAKE, and Sentence Transformers.
 """
 
 import logging
+import os
 import threading
 from typing import Dict, Any, Optional
 
@@ -18,6 +19,34 @@ logger = logging.getLogger(__name__)
 
 _LOCK = threading.RLock()
 _CACHE: Dict[str, Any] = {}
+_PREWARM_STARTED = False
+
+
+def prewarm_nlp_models() -> None:
+    """
+    Loads all local NLP models once in a background daemon thread so the
+    user's first submission does not pay a multi-second cold-start penalty.
+    """
+    global _PREWARM_STARTED
+    with _LOCK:
+        if _PREWARM_STARTED:
+            return
+        _PREWARM_STARTED = True
+
+    def _warm():
+        logger.info("Pre-warming local NLP models in background...")
+        try:
+            get_spacy_nlp()
+            ensure_nltk_ready()
+            get_sentence_transformer()
+            get_sklearn_models()
+            get_gensim_assets()
+            logger.info("Local NLP model pre-warm complete.")
+        except Exception as exc:
+            logger.warning(f"NLP pre-warm encountered an issue: {exc}")
+
+    t = threading.Thread(target=_warm, name="nlp-prewarm", daemon=True)
+    t.start()
 
 
 def get_spacy_nlp():
@@ -52,10 +81,14 @@ def ensure_nltk_ready() -> bool:
                 ("corpora/stopwords", "stopwords"),
                 ("sentiment/vader_lexicon", "vader_lexicon"),
             ]
+            offline = os.getenv("NLTK_OFFLINE", "").lower() in ("1", "true", "yes")
             for path, pkg in resources:
                 try:
                     nltk.data.find(path)
                 except LookupError:
+                    if offline:
+                        logger.warning(f"NLTK package '{pkg}' missing while NLTK_OFFLINE=1.")
+                        continue
                     try:
                         nltk.download(pkg, quiet=True)
                     except Exception as dl_exc:
@@ -164,7 +197,7 @@ def get_gensim_assets() -> Optional[Dict[str, Any]]:
 
             corpus_tokens = []
             for arch in STARTUP_ARCHETYPES:
-                doc_text = f"{arch['label']} {arch['description']} {' '.join(arch['segmentation'])}"
+                doc_text = f"{arch['label']} {arch['description']}"
                 tokens = [t for t in simple_preprocess(doc_text, deacc=True) if t not in STOPWORDS and len(t) > 2]
                 corpus_tokens.append(tokens)
 

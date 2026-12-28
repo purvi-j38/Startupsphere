@@ -119,7 +119,7 @@
                     <span class="font-heading small text-uppercase">StartupSphere AI</span>
                 </div>
                 <div class="col-md-6 text-md-end">
-                    <span class="mono-label">&copy; 2026 StartupSphere AI · All Rights Reserved</span>
+                    <span class="mono-label">&copy; {% now "Y" %} StartupSphere AI · All Rights Reserved</span>
                 </div>
             </div>
         </div>
@@ -135,10 +135,12 @@
                 mobileToggle.addEventListener('click', () => navLinks.classList.toggle('open'));
             }
             document.querySelectorAll('.flash-toast').forEach((el) => {
+                const isSuccess = el.querySelector('.bi-check-circle-fill') !== null;
+                const delay = isSuccess ? 1000 : 5000;
                 setTimeout(() => {
                     const alertInstance = bootstrap.Alert.getOrCreateInstance(el);
                     alertInstance.close();
-                }, 1000);
+                }, delay);
             });
         });
     </script>

@@ -33,9 +33,13 @@
                 </div>
 
                 <h1 class="display-5 font-heading mb-3" style="line-height:1.05;">{{ idea.name }}</h1>
+                {% if analysis.elevator_pitch %}
                 <p class="text-secondary mb-4" style="max-width:680px;line-height:1.68;">
                     {{ analysis.elevator_pitch|render_inline_md }}
                 </p>
+                {% else %}
+                <p class="text-secondary small fst-italic mb-4">Elevator pitch not assessed (requires live AI enrichment).</p>
+                {% endif %}
 
                 <div class="d-flex flex-wrap gap-2">
                     <a href="{% url 'reports:download_pdf' analysis_id=analysis.id %}" class="btn-lime py-2 px-4">
@@ -60,7 +64,8 @@
             <!-- Vector Submission Score Ring -->
             <div class="col-lg-4 text-center text-lg-end">
                 <div class="d-inline-flex flex-column align-items-center p-4 matte-sub" style="min-width:210px;">
-                    <div class="mono-label mb-2">Submission score</div>
+                    <div class="mono-label mb-1">Input clarity score</div>
+                    <div class="mono-label mb-2" style="font-size:0.56rem;color:var(--text-muted);">Text clarity &amp; fit (NLP)</div>
                     <div class="svg-ring-wrap score-halo" style="width:146px;height:146px;">
                         <svg viewBox="0 0 120 120">
                             <circle class="svg-ring-track" cx="60" cy="60" r="52"></circle>
@@ -88,19 +93,19 @@
         <div class="row g-3 mt-4 pt-4 border-top" style="border-color:var(--border-hairline) !important;">
             <div class="col-6 col-md-3">
                 <div class="mono-label mb-1">Operational Budget</div>
-                <div class="h5 font-heading mb-0">${{ idea.estimated_budget|floatformat:0 }}</div>
+                <div class="h5 font-heading mb-0">{{ idea.currency_symbol }}{{ idea.estimated_budget|fmt_int }}</div>
             </div>
             <div class="col-6 col-md-3">
                 <div class="mono-label mb-1">Funding Target</div>
-                <div class="h5 font-heading mb-0">${{ idea.funding_requirement|floatformat:0 }}</div>
+                <div class="h5 font-heading mb-0">{{ idea.currency_symbol }}{{ idea.funding_requirement|fmt_int }}</div>
             </div>
             <div class="col-6 col-md-3">
                 <div class="mono-label mb-1">TAM · Unverified AI Est.</div>
-                <div class="h5 font-heading mb-0 text-truncate">{{ analysis.market_potential.tam|default:"N/A" }}</div>
+                <div class="h5 font-heading mb-0 text-truncate">{{ analysis.market_potential.tam|default:"Not assessed" }}</div>
             </div>
             <div class="col-6 col-md-3">
                 <div class="mono-label mb-1">Growth · Unverified AI Est.</div>
-                <div class="h5 font-heading text-lime mb-0 text-truncate">{{ analysis.market_potential.growth_rate|default:"N/A" }}</div>
+                <div class="h5 font-heading text-lime mb-0 text-truncate">{{ analysis.market_potential.growth_rate|default:"Not assessed" }}</div>
             </div>
         </div>
     </section>
@@ -233,6 +238,13 @@
 
                             <div class="small text-secondary pt-3 mt-3 border-top" style="border-color:var(--border-hairline) !important;">
                                 <strong class="text-light">Evidence Note:</strong> {{ s.executive.confidence_note|render_inline_md }}
+                                <div class="mt-2">
+                                    {% if nlp_insights.founder_profile_applied %}
+                                        <span class="tag-lime" style="font-size:0.6rem;">Founder profile applied</span>
+                                    {% else %}
+                                        <a href="{% url 'accounts:profile' %}" class="tag-outline text-decoration-none" style="font-size:0.6rem;">Add founder bio to tailor fit</a>
+                                    {% endif %}
+                                </div>
                             </div>
 
                             {% if s.grounding %}
@@ -250,9 +262,13 @@
                                     {% if s.grounding.sources %}
                                         <div class="d-flex flex-wrap gap-2 mb-2">
                                             {% for src in s.grounding.sources %}
-                                                <a href="{{ src.uri }}" target="_blank" rel="noopener noreferrer" class="tag-outline text-decoration-none" style="font-size:0.66rem;">
-                                                    <i class="bi bi-box-arrow-up-right me-1"></i>{{ src.title }}
-                                                </a>
+                                                {% with safe_uri=src.uri|safe_http_url %}
+                                                    {% if safe_uri %}
+                                                        <a href="{{ safe_uri }}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" class="tag-outline text-decoration-none" style="font-size:0.66rem;">
+                                                            <i class="bi bi-box-arrow-up-right me-1"></i>{{ src.title }}
+                                                        </a>
+                                                    {% endif %}
+                                                {% endwith %}
                                             {% endfor %}
                                         </div>
                                     {% endif %}
@@ -260,6 +276,7 @@
                                         <iframe
                                             title="Google Search Suggestions"
                                             sandbox="allow-popups"
+                                            referrerpolicy="no-referrer"
                                             srcdoc="{{ s.grounding.search_entry_point_html }}"
                                             style="width:100%;height:72px;border:0;background:transparent;"
                                         ></iframe>
@@ -267,6 +284,12 @@
                                 </div>
                             {% endif %}
                         {% else %}
+                            {% if nlp_insights.gemini_error %}
+                                <div class="matte-sub p-3 mb-4" style="border-left:3px solid #FBBF24;">
+                                    <div class="mono-label text-orange mb-1" style="font-size:0.64rem;">Gemini Enrichment Unavailable</div>
+                                    <div class="small text-secondary">{{ nlp_insights.gemini_error }}</div>
+                                </div>
+                            {% endif %}
                             <h2 class="h4 font-heading mb-4">Executive Summary &amp; Recommendation</h2>
                             <div class="rich-prose">{{ analysis.validation_summary|render_md }}</div>
                         {% endif %}
@@ -275,9 +298,13 @@
                 <div class="col-lg-4 d-flex flex-column gap-4">
                     <div class="matte-card p-4">
                         <div class="mono-label mb-3">Elevator Pitch Moat</div>
+                        {% if analysis.elevator_pitch %}
                         <blockquote class="mb-0 ps-3 border-start border-3" style="border-color:var(--accent) !important;font-size:1.05rem;line-height:1.55;font-style:italic;">
                             "{{ analysis.elevator_pitch|render_inline_md }}"
                         </blockquote>
+                        {% else %}
+                        <div class="small text-secondary fst-italic">Not assessed — requires live AI enrichment.</div>
+                        {% endif %}
                     </div>
                     <div class="matte-card p-4">
                         <div class="mono-label mb-3">Actions</div>
@@ -370,7 +397,7 @@
                                 <div class="swot-quad">
                                     <div class="mono-label text-lime mb-2"><i class="bi bi-plus-circle me-1"></i> Strengths · Internal</div>
                                     <ul class="small text-secondary ps-3 mb-0">
-                                        {% for item in analysis.swot_analysis.strengths %}<li class="mb-2">{{ item }}</li>{% endfor %}
+                                        {% for item in analysis.swot_analysis.strengths %}<li class="mb-2">{{ item }}</li>{% empty %}<li class="fst-italic">Not assessed / none observed.</li>{% endfor %}
                                     </ul>
                                 </div>
                             </div>
@@ -378,7 +405,7 @@
                                 <div class="swot-quad">
                                     <div class="mono-label text-orange mb-2"><i class="bi bi-dash-circle me-1"></i> Weaknesses · Internal</div>
                                     <ul class="small text-secondary ps-3 mb-0">
-                                        {% for item in analysis.swot_analysis.weaknesses %}<li class="mb-2">{{ item }}</li>{% endfor %}
+                                        {% for item in analysis.swot_analysis.weaknesses %}<li class="mb-2">{{ item }}</li>{% empty %}<li class="fst-italic">Not assessed / none observed.</li>{% endfor %}
                                     </ul>
                                 </div>
                             </div>
@@ -386,7 +413,7 @@
                                 <div class="swot-quad">
                                     <div class="mono-label text-success mb-2"><i class="bi bi-arrow-up-right-circle me-1"></i> Opportunities · External</div>
                                     <ul class="small text-secondary ps-3 mb-0">
-                                        {% for item in analysis.swot_analysis.opportunities %}<li class="mb-2">{{ item }}</li>{% endfor %}
+                                        {% for item in analysis.swot_analysis.opportunities %}<li class="mb-2">{{ item }}</li>{% empty %}<li class="fst-italic">Not assessed (requires live AI enrichment).</li>{% endfor %}
                                     </ul>
                                 </div>
                             </div>
@@ -394,7 +421,7 @@
                                 <div class="swot-quad">
                                     <div class="mono-label text-danger mb-2"><i class="bi bi-shield-exclamation me-1"></i> Threats · External</div>
                                     <ul class="small text-secondary ps-3 mb-0">
-                                        {% for item in analysis.swot_analysis.threats %}<li class="mb-2">{{ item }}</li>{% endfor %}
+                                        {% for item in analysis.swot_analysis.threats %}<li class="mb-2">{{ item }}</li>{% empty %}<li class="fst-italic">Not assessed / none observed.</li>{% endfor %}
                                     </ul>
                                 </div>
                             </div>
@@ -431,23 +458,32 @@
                         </div>
                         <p class="small text-secondary mb-3">Figures below are unverified AI estimates and should be validated against primary market sources.</p>
                         <div class="mb-4">
-                            <div class="mono-label mb-1" style="font-size:0.64rem;">TAM · Total</div>
-                            <div class="h5 font-heading mb-2">{{ analysis.market_potential.tam }}</div>
-                            <div class="bar-track"><div class="bar-fill" style="width:100%;"></div></div>
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="mono-label" style="font-size:0.64rem;">TAM · Total</span>
+                                <span class="mono-label" style="font-size:0.58rem;color:var(--text-muted);">{{ market_bars.tam_pct_label }}</span>
+                            </div>
+                            <div class="h5 font-heading mb-2">{{ analysis.market_potential.tam|default:"Not assessed" }}</div>
+                            {% if market_bars.proportional %}<div class="bar-track"><div class="bar-fill" style="width:{{ market_bars.tam_bar_pct }}%;"></div></div>{% endif %}
                         </div>
                         <div class="mb-4">
-                            <div class="mono-label mb-1" style="font-size:0.64rem;">SAM · Serviceable</div>
-                            <div class="h5 font-heading mb-2">{{ analysis.market_potential.sam }}</div>
-                            <div class="bar-track"><div class="bar-fill" style="width:58%;background:#9BB8FF;"></div></div>
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="mono-label" style="font-size:0.64rem;">SAM · Serviceable</span>
+                                <span class="mono-label" style="font-size:0.58rem;color:var(--text-muted);">{{ market_bars.sam_pct_label }}</span>
+                            </div>
+                            <div class="h5 font-heading mb-2">{{ analysis.market_potential.sam|default:"Not assessed" }}</div>
+                            {% if market_bars.proportional %}<div class="bar-track"><div class="bar-fill" style="width:{{ market_bars.sam_bar_pct }}%;background:#9BB8FF;"></div></div>{% endif %}
                         </div>
                         <div class="mb-4">
-                            <div class="mono-label mb-1" style="font-size:0.64rem;">SOM · Obtainable</div>
-                            <div class="h5 font-heading mb-2">{{ analysis.market_potential.som }}</div>
-                            <div class="bar-track"><div class="bar-fill" style="width:24%;background:var(--emerald);"></div></div>
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="mono-label" style="font-size:0.64rem;">SOM · Obtainable</span>
+                                <span class="mono-label" style="font-size:0.58rem;color:var(--text-muted);">{{ market_bars.som_pct_label }}</span>
+                            </div>
+                            <div class="h5 font-heading mb-2">{{ analysis.market_potential.som|default:"Not assessed" }}</div>
+                            {% if market_bars.proportional %}<div class="bar-track"><div class="bar-fill" style="width:{{ market_bars.som_bar_pct }}%;background:var(--emerald);"></div></div>{% endif %}
                         </div>
                         <div class="matte-sub p-3">
                             <div class="mono-label mb-1">Compound Growth (CAGR)</div>
-                            <div class="h5 font-heading text-lime mb-0">{{ analysis.market_potential.growth_rate }}</div>
+                            <div class="h5 font-heading text-lime mb-0">{{ analysis.market_potential.growth_rate|default:"Not assessed" }}</div>
                         </div>
                     </div>
                 </div>
@@ -636,12 +672,16 @@
                     <div class="matte-card p-4 h-100">
                         <div class="mono-label mb-3">Recommended Architecture</div>
                         {% for cat, techs in tech_stack.items %}
+                            {% if techs %}
                             <div class="mb-4">
                                 <div class="mono-label text-lime mb-2" style="font-size:0.65rem;">{{ cat|capfirst }}</div>
                                 <div class="d-flex flex-wrap gap-2">
                                     {% for t in techs %}<span class="tag-outline">{{ t }}</span>{% endfor %}
                                 </div>
                             </div>
+                            {% endif %}
+                        {% empty %}
+                            <div class="small text-secondary fst-italic">No custom software stack specified (not applicable or requires live AI enrichment).</div>
                         {% endfor %}
                     </div>
                 </div>
@@ -709,6 +749,24 @@
                             <div class="rich-prose">{{ analysis.future_scope|render_md }}</div>
                         {% endif %}
                     </div>
+                    {% if analysis.business_names or analysis.taglines %}
+                    <div class="matte-card p-4 p-lg-5">
+                        <div class="mono-label text-lime mb-2">Chapter 07E · Brand Concept Lab</div>
+                        <h2 class="h4 font-heading mb-3">Suggested Names &amp; Taglines</h2>
+                        {% if analysis.business_names %}
+                            <div class="mono-label mb-2" style="font-size:0.62rem;">Brand Names</div>
+                            <div class="d-flex flex-wrap gap-2 mb-3">
+                                {% for bname in analysis.business_names %}<span class="tag-lime">{{ bname }}</span>{% endfor %}
+                            </div>
+                        {% endif %}
+                        {% if analysis.taglines %}
+                            <div class="mono-label mb-2" style="font-size:0.62rem;">Taglines</div>
+                            <ul class="small text-secondary ps-3 mb-0">
+                                {% for tg in analysis.taglines %}<li class="mb-1 fst-italic">“{{ tg }}”</li>{% endfor %}
+                            </ul>
+                        {% endif %}
+                    </div>
+                    {% endif %}
                 </div>
             </div>
         </div>
@@ -728,7 +786,13 @@
                                         {% if nlp_insights.gemini_model %}<span class="mono-label">Model · {{ nlp_insights.gemini_model }}</span>{% endif %}
                                         {% if nlp_insights.prompt_version %}<span class="mono-label">Prompt · {{ nlp_insights.prompt_version }}</span>{% endif %}
                                         {% if nlp_insights.cache_hit %}<span class="tag-lime" style="font-size:0.62rem;">CACHE HIT</span>{% endif %}
+                                        {% if nlp_insights.gemini_call_meta.total_tokens %}<span class="mono-label">Tokens · {{ nlp_insights.gemini_call_meta.total_tokens|fmt_int }}</span>{% endif %}
+                                        {% if nlp_insights.gemini_call_meta.api_calls %}<span class="mono-label">API calls · {{ nlp_insights.gemini_call_meta.api_calls }}</span>{% endif %}
+                                        {% if nlp_insights.gemini_call_meta.key_slot %}<span class="mono-label">Key · #{{ nlp_insights.gemini_call_meta.key_slot }}/{{ nlp_insights.gemini_call_meta.keys_configured }}</span>{% endif %}
                                     </div>
+                                    {% if nlp_insights.gemini_error %}
+                                        <div class="small text-orange mt-2"><i class="bi bi-exclamation-triangle me-1"></i>{{ nlp_insights.gemini_error }}</div>
+                                    {% endif %}
                                 </div>
                                 <div class="d-flex flex-wrap gap-2">
                                     {% for lib, active in nlp_insights.libraries_active.items %}
@@ -778,7 +842,7 @@
                             <div class="row g-2 mb-3">
                                 <div class="col-4"><div class="matte-sub p-2 text-center"><div class="mono-label" style="font-size:0.6rem;">Words</div><div class="h5 mb-0">{{ nlp_insights.nltk.word_count }}</div></div></div>
                                 <div class="col-4"><div class="matte-sub p-2 text-center"><div class="mono-label" style="font-size:0.6rem;">Diversity</div><div class="h5 mb-0">{{ nlp_insights.nltk.lexical_diversity }}</div></div></div>
-                                <div class="col-4"><div class="matte-sub p-2 text-center"><div class="mono-label" style="font-size:0.6rem;">Flesch</div><div class="h5 mb-0">{{ nlp_insights.nltk.flesch_reading_ease }}</div></div></div>
+                                <div class="col-4"><div class="matte-sub p-2 text-center"><div class="mono-label" style="font-size:0.6rem;">Flesch</div><div class="h5 mb-0">{{ nlp_insights.nltk.flesch_reading_ease }}</div><div class="mono-label" style="font-size:0.52rem;color:var(--text-muted);">{{ readability_label }}</div></div></div>
                             </div>
                             <div class="small mb-3"><span class="text-secondary">Problem Urgency:</span> <strong>{{ nlp_insights.nltk.problem_urgency_label }}</strong> <span class="mono-label ms-1">({{ nlp_insights.nltk.problem_sentiment.compound }})</span></div>
                             <div class="d-flex flex-wrap gap-1">
@@ -789,8 +853,9 @@
 
                     <div class="col-lg-6">
                         <div class="matte-card p-4 h-100">
-                            <div class="mono-label text-lime mb-2">scikit-learn · Classification</div>
+                            <div class="mono-label text-lime mb-2">scikit-learn · Seed Taxonomy Classifier</div>
                             <h3 class="h5 font-heading mb-3">Category, Intent &amp; Quality</h3>
+                            {% if nlp_insights.taxonomy_note %}<div class="mono-label mb-2" style="font-size:0.56rem;color:var(--text-muted);">{{ nlp_insights.taxonomy_note }}</div>{% endif %}
                             <div class="small mb-2"><span class="text-secondary">Category:</span> <strong>{{ nlp_insights.sklearn.predicted_category|upper }}</strong> ({% widthratio nlp_insights.sklearn.category_confidence 1 100 %}%)</div>
                             <div class="small mb-2"><span class="text-secondary">Intent:</span> <strong>{{ nlp_insights.sklearn.predicted_intent }}</strong> ({% widthratio nlp_insights.sklearn.intent_confidence 1 100 %}%)</div>
                             <div class="small mb-3"><span class="text-secondary">Quality Filter:</span> <span class="{% if nlp_insights.sklearn.quality_label == 'valid' %}tag-lime{% else %}tag-orange{% endif %} ms-1">{{ nlp_insights.sklearn.quality_label }}</span></div>
@@ -805,10 +870,10 @@
 
                     <div class="col-lg-6">
                         <div class="matte-card p-4 h-100">
-                            <div class="mono-label text-lime mb-2">Gensim · Latent Semantics</div>
-                            <h3 class="h5 font-heading mb-3">LDA Topics &amp; LSI Archetypes</h3>
+                            <div class="mono-label text-lime mb-2">Gensim · Submission-Grounded</div>
+                            <h3 class="h5 font-heading mb-3">Extracted Themes &amp; Taxonomy Similarity</h3>
                             <ul class="small text-secondary ps-3 mb-3">
-                                {% for t in nlp_insights.gensim.topics %}<li class="mb-1"><strong>Topic {{ t.topic_id }}:</strong> {{ t.label }} ({{ t.weight }})</li>{% empty %}<li>No topics extracted.</li>{% endfor %}
+                                {% for t in nlp_insights.gensim.topics %}<li class="mb-1"><strong>Theme {{ t.topic_id|add:1 }}:</strong> {{ t.label }} ({{ t.weight }})</li>{% empty %}<li>No themes extracted.</li>{% endfor %}
                             </ul>
                             {% for m in nlp_insights.gensim.similar_archetypes %}
                                 <div class="mb-2">

@@ -100,9 +100,9 @@ class AudiencePersona(BaseModel):
 
 
 class MarketPotential(BaseModel):
-    tam: str = Field(max_length=80, description="Unverified AI estimate for Total Addressable Market (USD).")
-    sam: str = Field(max_length=80, description="Unverified AI estimate for Serviceable Addressable Market.")
-    som: str = Field(max_length=80, description="Unverified AI estimate for 3-year Obtainable Market.")
+    tam: str = Field(max_length=80, description="Unverified AI estimate for Total Addressable Market in the submission currency (state currency explicitly).")
+    sam: str = Field(max_length=80, description="Unverified AI estimate for Serviceable Addressable Market in the same currency as TAM.")
+    som: str = Field(max_length=80, description="Unverified AI estimate for 3-year Obtainable Market in the same currency as TAM.")
     growth_rate: str = Field(max_length=40, description="Unverified AI estimate for CAGR (e.g. '14% CAGR').")
     segmentation: List[str] = Field(min_length=2, max_length=4, description="Key market segments.")
     narrative: str = Field(max_length=360, description="Short country-specific market opportunity summary.")
@@ -169,10 +169,10 @@ class RisksAssessment(BaseModel):
 
 
 class TechStack(BaseModel):
-    frontend: List[str] = Field(min_length=1, max_length=4)
-    backend: List[str] = Field(min_length=1, max_length=4)
-    database: List[str] = Field(min_length=1, max_length=3)
-    deployment: List[str] = Field(min_length=1, max_length=3)
+    frontend: List[str] = Field(default_factory=list, max_length=4, description="Leave empty [] if not applicable (e.g. non-tech physical business).")
+    backend: List[str] = Field(default_factory=list, max_length=4, description="Leave empty [] if not applicable (e.g. non-tech physical business).")
+    database: List[str] = Field(default_factory=list, max_length=3, description="Leave empty [] if not applicable (e.g. non-tech physical business).")
+    deployment: List[str] = Field(default_factory=list, max_length=3, description="Leave empty [] if not applicable; or list simple tools/POS if relevant.")
 
 
 class RoadmapPhase(BaseModel):

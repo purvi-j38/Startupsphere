@@ -35,16 +35,16 @@
             <!-- Reference Bottom-Left 3-Stat Row -->
             <div class="hero-metrics">
                 <div>
-                    <div class="hero-metric-num">{{ total_ideas|default:"12" }}+</div>
+                    <div class="hero-metric-num">{{ total_ideas|default_if_none:"0" }}+</div>
                     <div class="hero-metric-label">Startup Concepts</div>
                 </div>
                 <div>
-                    <div class="hero-metric-num">{{ total_reports|default:"8" }}</div>
-                    <div class="hero-metric-label">PDF Dossiers</div>
+                    <div class="hero-metric-num">{{ total_reports|default_if_none:"0" }}</div>
+                    <div class="hero-metric-label">Validated Reports</div>
                 </div>
                 <div>
-                    <div class="hero-metric-num">{{ avg_score|default:"76" }}%</div>
-                    <div class="hero-metric-label">Avg Viability</div>
+                    <div class="hero-metric-num">{{ avg_score|default_if_none:"0" }}%</div>
+                    <div class="hero-metric-label">Avg Clarity Score</div>
                 </div>
             </div>
         </div>
@@ -63,7 +63,7 @@
             </div>
             <div class="col-lg-5">
                 <p class="text-secondary small mb-0" style="line-height:1.78;">
-                    Submit a concept, budget, and target market. Our 6-engine local NLP pipeline combined with strategic AI modeling outputs SWOT matrices, TAM/SAM/SOM sizing, 12-month roadmaps, and executive PDFs.
+                    Submit a concept, budget, and target market. Our 6-engine local NLP pipeline combined with AI modeling outputs SWOT analyses, AI-estimated market sizing, 12-month roadmaps, and executive PDFs.
                 </p>
             </div>
         </div>
